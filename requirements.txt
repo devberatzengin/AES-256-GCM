@@ -1,3 +1,6 @@
 cryptography
 matplotlib
 flask
+numpy
+scikit-learn
+bcrypt
