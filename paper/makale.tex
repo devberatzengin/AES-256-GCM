@@ -1,0 +1,418 @@
+%% YZM 4313 - Profesyonel Yazilim Muhendisligi Uygulamalari
+%% Turkce Sifreli Metinlerde Otomatik Sifre Turu Tanima ve
+%% Dil Modeli Tabanli Kriptanaliz
+%%
+%% Derleme (iki kez calistirin, kaynaklar ve referanslar icin):
+%%   pdflatex makale.tex
+%%   pdflatex makale.tex
+%% Gereken paketler cogu TeX Live / MiKTeX kurulumunda hazirdir.
+
+%% Not: Bu kaynak, IEEEtran.cls kurulu bir sistemde IEEE konferans
+%% bicimine kolayca donusturulebilir. Burada her TeX kurulumunda calismasi
+%% icin standart "article" sinifi (iki sutun) kullanildi.
+\documentclass[10pt,twocolumn]{article}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{graphicx}
+\usepackage{url}
+\usepackage{cite}
+
+% babel/turkish.ldf bu kurulumda yok; Turkce harfler T1+utf8 ile gelir.
+\renewcommand{\tablename}{Tablo}
+\renewcommand{\figurename}{Şekil}
+\renewcommand{\refname}{Kaynaklar}
+\setlength{\columnsep}{20pt}
+\tolerance=1200
+\emergencystretch=2.5em
+\hbadness=2500
+
+\title{\vspace{-1.5em}\Large\bfseries Türkçe Şifreli Metinlerde Otomatik
+Şifre Türü Tanıma ve Dil Modeli Tabanlı Kriptanaliz}
+
+\author{Berat Zengin \quad Mehmet Bozkurt \quad Murat Bayrak \quad
+Ebubekir Ömer Yeniçağ\\[3pt]
+\normalsize Manisa Celal Bayar Üniversitesi, Yazılım Mühendisliği\\
+\normalsize YZM 4313 Profesyonel Yazılım Mühendisliği Uygulamaları}
+\date{}
+
+\begin{document}
+
+\twocolumn[
+\maketitle
+\vspace{0.4em}
+\begin{center}
+\begin{minipage}{0.88\textwidth}\small
+\noindent\textbf{Özet---}
+Bu çalışmada, Türkçe şifreli bir metnin hangi yöntemle şifrelendiğini
+otomatik olarak tanıyan ve anahtarı bilmeden çözen üç katmanlı bir sistem
+önerilmektedir. Sistem önce girdinin bir arka uç (backend) veri biçimi olup
+olmadığını (Base64, Base32, onaltılık, JWT, Mors, ROT47, bcrypt/MD5/SHA
+özetleri) belirler; kodlama ise anahtarsız çözülür, özet ise tek yönlü
+olduğundan çözülemeyeceği bildirilir. Klasik şifrelerde düz metin, Sezar,
+Vigen\`ere, yerine koyma, sütunlu yer değiştirme, affine ve Playfair olmak
+üzere yedi sınıf, sekiz istatistiksel özellik üzerinde eğitilen bir rastgele
+orman sınıflandırıcısıyla ayırt edilir; ardından türe özel kırıcılar Türkçe
+bir trigram dil modeliyle yönlendirilir. Beş temel sınıf 100 harfte \%99,
+200 harf ve üzerinde \%100 doğrulukla tanınır; affine ve Playfair
+eklendiğinde yedi sınıflı çapraz doğrulama başarısı \%82,9~$\pm$~\%1,6 olur.
+Dil modeliyle yönlendirilen Vigen\`ere kırıcısı, salt frekans analizinin
+başarısız olduğu 50 harflik metinlerde \%90 başarıya ulaşmıştır. Modern
+şifreli SIF1 paketlerinde (AES-256-GCM + PBKDF2) anahtar kırılamadığından
+yalnızca zayıf parolalar için Türkçe sözlük saldırısı uygulanır. Çözülen
+metnin dil skoru lojistik regresyonla bir güven olasılığına çevrilir; eşik
+altındaki çözümler reddedilir ve bu eşik, kabul edilen çözümlerde kesinliği
+\%69,6'dan \%100'e çıkarırken anmayı \%100'de tutar.
+
+\par\medskip
+\noindent\textbf{Anahtar kelimeler---}
+kriptanaliz, şifre türü tanıma, rastgele orman, dil modeli, Türkçe,
+Vigen\`ere, yerine koyma şifresi, affine, Playfair, biçim tanıma, güven
+kalibrasyonu, reddetme.
+\end{minipage}
+\end{center}
+\vspace{1.2em}
+]
+
+\section{Giriş}
+Klasik şifrelerin kırılması, kriptanaliz eğitiminin ve dijital adli
+bilişimin temel konularından biridir. Ancak var olan araçların ve
+yayınların büyük çoğunluğu İngilizce metinler için geliştirilmiştir.
+Türkçenin harf dağılımı İngilizceden belirgin biçimde farklıdır: A ve İ
+(ASCII'ye katlanınca I) en sık harflerdir, ünlü oranı yüksektir ve sondan
+eklemeli yapı tekrar eden ek dizileri üretir. Bu nedenle İngilizce
+istatistiklerle çalışan bir çözücü, kısa Türkçe metinlerde başarısız
+olabilir.
+
+Gerçek bir senaryoda analistin elindeki şifreli metnin hangi yöntemle
+şifrelendiği de genellikle bilinmez. Bu çalışma iki soruya cevap arar:
+(i)~kısa bir Türkçe şifreli metnin şifre türü yalnızca istatistiksel
+özelliklerden ne doğrulukla tanınabilir; (ii)~Türkçe bir dil modeli,
+anahtarı bilmeden çözmede frekans analizine göre ne kazandırır?
+
+\subsection{Katkılar}
+\begin{itemize}
+\item Yedi sınıfı (düz metin, Sezar, Vigen\`ere, yerine koyma, sütunlu yer
+değiştirme, affine, Playfair) ayırt eden, Türkçe istatistiklere dayalı sekiz
+özellikli bir şifre türü sınıflandırıcısı.
+\item Türkçe trigram dil modeliyle yönlendirilen kırıcılar: Vigen\`ere için
+sütun kaydırmalarının dil modeliyle iyileştirilmesi, yerine koyma ve
+Playfair için benzetilmiş tavlama, affine için tüm anahtarların denenmesi,
+yer değiştirme için permütasyon araması.
+\item Modern şifreli dosyalarda (AES-256-GCM + PBKDF2) anahtarın
+kırılamadığını ve yalnızca zayıf parolanın hedef olabileceğini gösteren
+Türkçe sözlük saldırısı ve maliyet ölçümü.
+\item Modele katılmamış Türkçe metinlerle yapılan, tekrarlanabilir bir
+deney (sabit tohum, açık kaynak kod) ve bir web arayüzü.
+\item Base64, Base32, onaltılık, JWT, Mors, ROT47 kodlamalarını ve
+MD5/SHA/bcrypt özetlerini tanıyan, kodlamaları anahtarsız çözen bir arka uç
+veri biçimi katmanı; bu katmanı kullanan bir sır tarayıcı ve özyinelemeli
+çok katmanlı çözücü.
+\item Çözülen metnin dil skorunu lojistik regresyonla güven olasılığına
+çeviren ve eşik altındaki çözümleri ``çözülemedi'' olarak reddeden bir güven
+kalibrasyon katmanı; belirsiz girdilerde en olası $n$ çözümü güven skoruyla
+sıralayan N-en iyi modu.
+\end{itemize}
+
+\section{Yöntem}
+
+\subsection{Türkçe derlem ve dil modeli}
+Türkçe için yazarın kendi yazdığı; günlük yaşam, teknoloji, ekonomi, doğa
+ve tarih gibi konularda 34 paragraflık bir derlem oluşturulmuştur. Metin
+ASCII'ye katlanır (ç$\rightarrow$c, ğ$\rightarrow$g, ı$\rightarrow$i,
+ö$\rightarrow$o, ş$\rightarrow$s, ü$\rightarrow$u), büyük harfe çevrilir ve
+harf dışı karakterler atılır. İlk 27 paragraf (9.460 harf) dil modelini ve
+sınıflandırıcıyı eğitmek için, son 7 paragraf (2.451 harf) yalnızca test
+için kullanılır; böylece hiçbir test metni modelde yer almaz.
+
+Dil modeli, trigram, bigram ve unigram olasılıklarının doğrusal
+karışımıdır (Jelinek-Mercer yumuşatma; $\lambda_3=0{,}6$, $\lambda_2=0{,}3$,
+$\lambda_1=0{,}1$) \cite{jelinek1980}. Bir aday çözümün skoru, harf başına
+ortalama log-olasılıktır. Test metninde Türkçe düz metin yaklaşık $-2{,}3$,
+harfleri karıştırılmış metin $-3{,}4$, İngilizce metin $-3{,}7$ skor
+almaktadır; bu ayrım kırıcıların arama hedefidir.
+
+\subsection{Şifre türü tanıma}
+Her metinden sekiz özellik çıkarılır (Tablo~\ref{tab:ozellikler}). Her
+özellik sınıfların farklı bir yönünü yakalar.
+
+\begin{table}[t]
+\caption{Sınıflandırıcının sekiz özelliği ve ayırt ettiği durum}
+\label{tab:ozellikler}
+\centering
+\renewcommand{\arraystretch}{1.2}
+\begin{tabular}{@{}>{\raggedright}p{0.30\columnwidth} p{0.58\columnwidth}@{}}
+\toprule
+\textbf{Özellik} & \textbf{Neyi ayırt eder} \\
+\midrule
+İndeks-of-coincidence (IoC) & Tek alfabeli ile çok alfabeli (Vigen\`ere) şifreleri \\
+Periyodik IoC artışı & Vigen\`ere'de doğru sütun sayısında IoC yükselmesini \\
+Ki-kare (ham) & Harf sıklıkları Türkçeyle aynı yerde olan metinleri \\
+Ki-kare (sıralı) & Dağılım korunup harfleri değişen metinleri (yerine koyma) \\
+En iyi Sezar ki-karesi & Tek kaydırmayla Türkçeye dönen metinleri (Sezar) \\
+Trigram skoru & Harf sırası korunan düz metni yer değiştirmeden \\
+Harf entropisi & Dağılımın düzleşmesini (Vigen\`ere) \\
+Ünlü oranı & Türkçenin $\sim$\%42 ünlü oranının korunup korunmadığını \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Sınıflandırıcı olarak 300 ağaçlı bir rastgele orman kullanılmıştır
+\cite{breiman2001,pedregosa2011}. Eğitim verisi, eğitim derleminden
+rastgele konumlarda alınan 40--500 harf uzunluğundaki pencerelerin rastgele
+anahtarlarla şifrelenmesiyle üretilir (sınıf başına 500, toplam 2.500
+örnek). Onaltılık biçimde verilen ve SIF1 imzasıyla başlayan girdiler
+sınıflandırıcıya gitmeden modern şifreli paket olarak ayrılır.
+
+\subsection{Türe özel kırıcılar}
+\textbf{Sezar:} 26 kaydırmanın her biri için çözümün trigram skoru
+hesaplanır, en yüksek olan seçilir.
+
+\textbf{Vigen\`ere:} Her aday anahtar uzunluğunda (1--12) sütun kaydırmaları
+önce ki-kare ile bulunur. Ardından her sütunun kaydırması, tüm metnin
+trigram skorunu en çok artıracak değerle sırayla değiştirilir (iki tur
+koordinat artışı). Bu adım, sütun başına harf sayısının frekans analizi
+için yetersiz kaldığı kısa metinlerde belirleyicidir. Skoru en iyiye
+$0{,}04$ kadar yakın adaylardan en kısa anahtar seçilir. Anahtar uzunluğu
+ayrıca Kasiski ve Friedman \cite{friedman1922} yöntemleriyle de tahmin
+edilebilir; kırıcı yine de 1--12 uzunluğu deneyip dil modeliyle seçtiğinden
+bu yöntemler doğrulayıcı rol oynar.
+
+\textbf{Yerine koyma:} Başlangıç anahtarı, şifreli metindeki harf sıklığı
+sıralamasının Türkçe sıralamayla eşleştirilmesiyle kurulur. Benzetilmiş
+tavlamada iki harfin yeri değiştirilir; skor artıyorsa kabul edilir,
+düşüyorsa $\exp(\Delta/T)$ olasılıkla yine kabul edilir ve sıcaklık $T$ adım
+adım düşürülür \cite{jakobsen1995}. 8 kez, giderek daha karışık
+başlangıçlarla ve her seferinde 4.000 adımla yeniden başlatılır.
+
+\textbf{Sütunlu yer değiştirme:} 2--7 sütunluk tüm sütun sıraları (en fazla
+$7!=5040$) denenir, trigram skoru en yüksek çözüm seçilir.
+
+\textbf{Affine:} $E(x)=(a\cdot x+b)\bmod 26$ biçimindeki tüm anahtarlar
+(26 ile aralarında asal 12 çarpan $\times$ 26 toplama $=312$) denenir.
+Atbash ve ROT13 bu ailenin özel hâlleridir.
+
+\textbf{Playfair:} 25 harflik anahtar karesi (I/J birleşik) üzerinde
+benzetilmiş tavlama uygulanır. Küçük Türkçe derlemle güvenilir kırma için
+uzun metin (200+ harf) gerekir; bu nedenle Playfair pratikte çoğu zaman
+tanınır ama reddedilir.
+
+\textbf{AES-256-GCM (SIF1):} Anahtar uzayı 256 bit olduğundan doğrudan
+kırılamaz \cite{fips197,sp80038d}. 51 yaygın Türkçe parolalık bir listeyle
+sözlük saldırısı yapılır; her denemede PBKDF2 (600.000 iterasyon)
+\cite{rfc8018} ile anahtar türetilir ve GCM etiketi doğrulanırsa parola
+bulunmuş sayılır.
+
+\subsection{Arka uç veri biçimi katmanı}
+Klasik ve modern şifrelerden önce sistem, girdinin yaygın bir arka uç veri
+biçimi olup olmadığına bakar. Base64, Base64URL, Base32, onaltılık, yüzde
+kodlaması (URL), Mors ve ROT47 tersine çevrilebilir kodlamalardır;
+tanındığında anahtar gerektirmeden çözülür. JWT çözülüp başlık ve gövdesi
+okunur. MD5, SHA ailesi ve bcrypt ise tek yönlü özetlerdir; biçim, uzunluk
+ve alfabeden tanınır ama geri çözülemez ve sistem bunu açıkça bildirir. Bu
+katman, bir analistin ``elimdeki bu veri ne?'' sorusunu yanıtlar ve bir
+metni gereksiz yere klasik şifre sanıp kırmaya çalışmayı önler. Aynı motor
+katman katman uygulanarak üst üste kodlanmış veri (ör.\
+Base64$\rightarrow$hex$\rightarrow$Sezar) özyinelemeli olarak çözülür; her
+adımda biçim tanınıp çözülür, klasik katman kırılır ve Türkçe düz metne
+ulaşınca durulur.
+
+\subsection{Güven skoru ve reddetme}
+Çözülen bir metnin dil skoru tek başına yorumlanamaz: eşik değerleri metne
+göre değişir. Bu yüzden skor, lojistik regresyonla bir güven olasılığına ---
+$P(\text{metin gerçek Türkçe}\mid\text{dil skoru})$ --- çevrilir. Model,
+modele katılmayan test metninden alınan doğru Türkçe pencereleri (pozitif)
+ile başarısız çözümü temsil eden örnekleri (harfleri karıştırılmış metin,
+yanlış anahtarla çözme) ayırt edecek biçimde eğitilir. Böylece eşik, salt
+rastgele çöpe değil, ``yakın ama yanlış'' çözümlere göre kurulur. Güven,
+kesinliği (precision) en az \%95'te tutan en düşük eşikte kesilir; eşiğin
+altındaki çözümler için sistem en olası tahmini yine gösterir ama
+``çözülemedi, güven düşük'' uyarısı verir.
+
+\subsection{Deney düzeni}
+Tüm test pencereleri, modele katılmayan 2.451 harflik test metninden
+rastgele konumlarda 30, 50, 100, 200 ve 400 harf uzunluğunda alınmıştır.
+Tür tanımada her uzunluk ve sınıf için 100, kırmada her koşul için 60--100
+deneme yapılmıştır. Anahtarlar rastgeledir. Bir çözüm, harflerinin en az
+\%90'ı doğruysa başarılı sayılır. Rastgele sayı üreteci sabit tohumla
+başlatılmıştır; kod ve ham sonuçlar proje deposundadır.
+
+\section{Deneyler ve Bulgular}
+
+\subsection{Şifre türü tanıma}
+Sınıflandırıcı, modele hiç katılmamış Türkçe metinlerde 100 harfte \%99,
+200 harf ve üzerinde \%100 doğruluk göstermiştir. 30 harf gibi çok kısa
+metinlerde bile doğruluk \%89'dur. 100 harfte 500 metnin yalnızca 5'i yanlış
+sınıflandırılmış ve hataların tamamı Vigen\`ere ile yerine koyma arasında
+olmuştur (Tablo~\ref{tab:kar5}).
+
+\begin{table*}[t]
+\caption{Beş sınıf karışıklık matrisi, 100 harf, sınıf başına 100 deneme}
+\label{tab:kar5}
+\centering
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}l ccccc@{}}
+\toprule
+\textbf{Gerçek~\textbackslash~Tahmin} & Düz & Sezar & Vig. & Yer.\,koy. & Yer.\,değ. \\
+\midrule
+Düz metin       & \textbf{100} & 0 & 0 & 0 & 0 \\
+Sezar           & 0 & \textbf{100} & 0 & 0 & 0 \\
+Vigen\`ere      & 0 & 0 & \textbf{97} & 3 & 0 \\
+Yerine koyma    & 0 & 0 & 2 & \textbf{98} & 0 \\
+Yer değiştirme  & 0 & 0 & 0 & 0 & \textbf{100} \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+Rastgele ormanın özellik önemlerinde ilk iki sırayı trigram skoru ($0{,}27$)
+ve en iyi Sezar ki-karesi ($0{,}24$) almıştır; yani Türkçeye özgü
+istatistikler tanımanın temelini oluşturur.
+
+Beşe affine ve Playfair eklenip yedi sınıf üzerinde 5 katlı çapraz doğrulama
+yapıldığında ortalama doğruluk \%82,9~$\pm$~\%1,6'ya iner
+(Tablo~\ref{tab:kar7}). Düşüşün nedeni, tek alfabeli şifrelerin (Sezar,
+affine, yerine koyma) harf istatistiklerinin neredeyse aynı olmasıdır:
+100 harfte affine örneklerinin \%43'ü yerine koyma sanılır. Sistem bu
+ayırt edilemezliği tanıma aşamasında zorlamaz; tek alfabeli adayların üçünü
+de kırar ve dile en çok uyan en basit şifreyi seçer.
+
+\begin{table}[t]
+\caption{Yedi sınıf karışıklık matrisi, 100 harf, sınıf başına 80 deneme}
+\label{tab:kar7}
+\centering
+\setlength{\tabcolsep}{3pt}
+\footnotesize
+\begin{tabular}{@{}l ccccccc@{}}
+\toprule
+\textbf{Gerçek~\textbackslash~Tah.} & Düz & Sez. & Vig. & Y.k. & Y.d. & Aff. & Play. \\
+\midrule
+Düz metin      & \textbf{80} & 0 & 0 & 0 & 0 & 0 & 0 \\
+Sezar          & 0 & \textbf{78} & 0 & 0 & 0 & 0 & 2 \\
+Vigen\`ere     & 0 & 0 & \textbf{65} & 2 & 0 & 0 & 13 \\
+Yerine koyma   & 0 & 0 & 0 & \textbf{50} & 0 & 26 & 4 \\
+Yer değiştirme & 0 & 0 & 0 & 0 & \textbf{80} & 0 & 0 \\
+Affine         & 0 & 3 & 0 & 43 & 0 & \textbf{31} & 3 \\
+Playfair       & 0 & 0 & 5 & 4 & 0 & 5 & \textbf{66} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Kırma başarısı}
+Sezar her uzunlukta \%100 kırılmıştır. Vigen\`ere'de dil modeli, frekans
+analizinin çalışamadığı kısa metinlerde belirleyici olmuştur: 50 harfte salt
+frekans analizi \%0 başarı gösterirken dil modeliyle yönlendirilen kırıcı
+\%90 başarıya ulaşmıştır. Yer değiştirme 30 harften itibaren en az \%95
+oranında çözülmüştür. Yerine koyma en zor sınıftır ve ancak 400 harfte tam
+başarıya ulaşmaktadır. Türün önceden bilinmediği uçtan uca senaryoda, sistem
+100 harfte metinlerin \%83'ünü, 400 harfte tümünü doğru çözmüştür. Bir
+metnin çözülmesi ortalama $0{,}1$--$0{,}25$ saniye sürmektedir.
+
+Vigen\`ere'de anahtar uzunluğu üç yöntemle karşılaştırılmıştır
+(Tablo~\ref{tab:uzunluk}). Doğru uzunluğun ilk üç aday içinde bulunma oranı
+200 harfte Kasiski için \%90, sütun IoC için \%100'dür; Friedman testi
+yalnızca kaba bir tahmindir.
+
+\begin{table*}[t]
+\caption{Vigen\`ere anahtar uzunluğu tahmini, her uzunlukta 40 deneme}
+\label{tab:uzunluk}
+\centering
+\begin{tabular}{@{}l ccc@{}}
+\toprule
+\textbf{Uzunluk} & Kasiski (ilk 3) & Sütun IoC (ilk 3) & Friedman ($\pm$1) \\
+\midrule
+100 harf & \%53  & \%58  & \%25 \\
+200 harf & \%90  & \%100 & \%35 \\
+400 harf & \%100 & \%88  & \%43 \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\subsection{Modern şifre: sözlük saldırısının maliyeti}
+SIF1 paketlerinde her parola denemesi PBKDF2 (600.000 iterasyon) nedeniyle
+yaklaşık 88~ms sürmüş, 51 parolalık Türkçe liste $4{,}5$ saniyede
+taranmıştır. Listede bulunan zayıf parolalar saniyeler içinde bulunur;
+listede olmayan parolalar için kaba kuvvet pratik değildir
+(Tablo~\ref{tab:maliyet}).
+
+\begin{table*}[t]
+\caption{Parola uzayına göre tek çekirdekli tahmin maliyeti (88~ms/deneme)}
+\label{tab:maliyet}
+\centering
+\begin{tabular}{@{}l r l@{}}
+\toprule
+\textbf{Parola uzayı} & \textbf{Olası parola} & \textbf{Süre} \\
+\midrule
+51 parolalık sözlük      & 51                  & $4{,}5$ saniye \\
+8 küçük harf             & $2{,}1\times10^{11}$ & $\sim$580 yıl \\
+8 karakter, harf+rakam   & $2{,}8\times10^{12}$ & $\sim$7.900 yıl \\
+12 karakter, 94 sembol   & $4{,}8\times10^{23}$ & $\sim$1{,}3$\times10^{15}$ yıl \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\subsection{Güven ve reddetme}
+Güven eşiği, uçtan uca sistemin kesinliğini belirgin biçimde artırır.
+Kırılabilir dört şifre, güvenilir kırılamayan Playfair ve şifre olmayan
+rastgele metin karıştırıldığında, eşik uygulanmadan kabul edilen çözümlerin
+yalnızca \%69,6'sı doğrudur. Kesinliği \%95'te tutacak biçimde kalibre edilen
+eşik ($0{,}037$) uygulandığında kesinlik \%100'e çıkar ve anma \%100'de
+kalır: tüm doğru çözümler kabul edilirken Playfair ve çöp girdilerin tümü
+reddedilir.
+
+\section{Tartışma ve Sonuç}
+Sonuçlar, kısa Türkçe şifreli metinlerde bile şifre türünün yalnızca sekiz
+basit istatistikle güvenilir biçimde tanınabildiğini göstermektedir:
+50 harfte \%94,8, 100 harfte \%99. En önemli özellikler trigram skoru ve en
+iyi Sezar ki-karesidir. Kalan hataların tamamı Vigen\`ere ile yerine koyma
+arasındadır.
+
+Dil modelinin katkısı en belirgin biçimde Vigen\`ere'de görülmektedir.
+Frekans analizi sütun başına yeterli harf ister; 100 harflik bir metinde 8
+harfli anahtar her sütuna yalnızca 12 harf bırakır. Trigram skoru ise
+sütunları birlikte değerlendirdiği için bu sınırı aşar ve 50 harfte başarıyı
+\%0'dan \%90'a çıkarır. Yerine koyma şifresi en zor sınıftır: $26!$ olası
+anahtar ve kısa metinde zayıf istatistik nedeniyle başarı ancak 200 harfte
+\%73'e, 400 harfte \%100'e ulaşır.
+
+Modern tarafta durum tersine döner. AES-256-GCM anahtarı kırılamaz;
+saldırganın tek hedefi paroladır. Dolayısıyla modern bir sistemde zayıf
+halka algoritma değil, sözlükte bulunabilecek bir paroladır.
+
+\textbf{Sınırlar.} Derlem küçüktür ($\sim$12.000 harf) ve tek yazarın
+metinlerinden oluşur; daha büyük ve çeşitli bir derlem dil modelini ve
+özellikle yerine koyma kırıcısını güçlendirecektir. Metinler boşlukları
+atılmış olarak değerlendirilmiştir. Yer değiştirme kırıcısı en fazla 7
+sütunu tam aramayla dener. Sözlük saldırısı örnek bir listeyle sınırlıdır.
+
+\textbf{Gelecek çalışma.} Geniş ve çeşitli bir Türkçe derlemle quadgram dil
+modeli; güven eşiğinin farklı derlemlerde yeniden kalibrasyonu; şifre türü
+kümesinin Enigma benzeri makinelere genişletilmesi; PBKDF2 ile Argon2'nin
+tahmin maliyetinin karşılaştırılması.
+
+\begin{thebibliography}{99}
+\bibitem{friedman1922} W.~F. Friedman, \emph{The Index of Coincidence and
+Its Applications in Cryptography}. Riverbank Laboratories, 1922.
+\bibitem{jakobsen1995} T.~Jakobsen, ``A fast method for cryptanalysis of
+substitution ciphers,'' \emph{Cryptologia}, vol.~19, no.~3, 1995.
+\bibitem{breiman2001} L.~Breiman, ``Random forests,'' \emph{Machine
+Learning}, vol.~45, 2001.
+\bibitem{pedregosa2011} F.~Pedregosa \emph{et~al.}, ``Scikit-learn: Machine
+learning in Python,'' \emph{J. Mach. Learn. Res.}, vol.~12, 2011.
+\bibitem{jelinek1980} F.~Jelinek and R.~L. Mercer, ``Interpolated estimation
+of Markov source parameters from sparse data,'' in \emph{Pattern Recognition
+in Practice}, 1980.
+\bibitem{fips197} NIST, \emph{FIPS 197: Advanced Encryption Standard (AES)},
+2001.
+\bibitem{sp80038d} M.~Dworkin, \emph{NIST SP 800-38D: Galois/Counter Mode
+(GCM) and GMAC}, 2007.
+\bibitem{rfc8018} K.~Moriarty, B.~Kaliski, and A.~Rusch, \emph{RFC 8018:
+PKCS~\#5 Password-Based Cryptography Specification Version 2.1}, 2017.
+\bibitem{owasp} OWASP, \emph{Password Storage Cheat Sheet}.
+\bibitem{singh1999} S.~Singh, \emph{The Code Book}. Doubleday, 1999.
+\end{thebibliography}
+
+\end{document}
