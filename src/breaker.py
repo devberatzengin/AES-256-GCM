@@ -159,28 +159,34 @@ def predict_type(text: str) -> dict:
 # Below the confidence threshold the system says "could not solve" (gives no wrong answer).
 
 def _calibration_samples(seed: int = 11, n_each: int = 800):
-    """Positive: windows from the test text NOT in the model (correctly decrypted Turkish).
-    Negative: three cases standing for a failed decrypt -- (1) shuffled-letter text,
-    (2) decrypt with a WRONG Vigenere key, (3) decrypt with a WRONG substitution key.
+    """Positive: windows from the CALIBRATION text (not in the model, not the test text).
+    Negative: five cases standing for a failed decrypt -- (1) shuffled-letter text,
+    (2) decrypt with a WRONG Vigenere key, (3) decrypt with a WRONG substitution key,
+    (4)-(5) the OPTIMIZED output of the Vigenere / substitution breaker run on a text they
+    cannot solve (a Playfair ciphertext). (4)-(5) are what auto_break meets in practice:
+    a breaker with many free key letters fits a meaningless but Turkish-looking text.
     This sets the threshold against 'close but wrong' decrypts, not just random garbage."""
     rnd = random.Random(seed)
     dm = language_model.model()
-    positive = classic.clean(language_model.test_text())
+    positive = classic.clean(language_model.calibration_text())  # never the test text
     upper = min(500, len(positive) - 1)
     scores, labels = [], []
     for _ in range(n_each):
         n = rnd.randint(40, upper)
         m = window(positive, n, rnd)
         scores.append(dm.score_text(m)); labels.append(1)
-        case = rnd.randrange(3)
+        case = rnd.randrange(5)
         if case == 0:
             kl = list(m); rnd.shuffle(kl); neg = "".join(kl)
         elif case == 1:
             wrong = "".join(rnd.choice(classic.ALPHABET) for _ in range(rnd.randint(3, 8)))
             neg = classic.vigenere_decrypt(m, wrong)
-        else:
+        elif case == 2:
             letters = list(classic.ALPHABET); rnd.shuffle(letters)
             neg = classic.substitution_decrypt(m, "".join(letters))
+        else:
+            c = encrypt_type(m, "playfair", random_key("playfair", rnd))
+            neg = (vigenere_break if case == 3 else substitution_break)(c)[1]
         scores.append(dm.score_text(neg)); labels.append(0)
     return np.array(scores).reshape(-1, 1), np.array(labels)
 
@@ -270,32 +276,42 @@ def vigenere_break(text: str, max_len: int = 12, tolerance: float = 0.04):
 
 
 def substitution_break(text: str, restarts: int = 8, steps: int = 4000,
-                       seed: int = 1, start_T: float = 2.0):
+                       seed: int = 1, start_T: float = 2.0, fixed: dict | None = None):
     """Simulated annealing: swap two letters in the decryption key; accept if the score
     rises, else accept with probability exp(delta/T). T is lowered step by step. Reduces
     getting stuck in local optima; on short text it beats plain hill climbing. Start:
-    match the letters by frequency rank."""
+    match the letters by frequency rank.
+
+    fixed: {cipher letter: plain letter} pairs that are locked (e.g. confirmed by the
+    LLM repair loop in llm_repair.py); the search only moves the other letters."""
     dm = language_model.model()
     rnd = random.Random(seed)
     x = language_model.to_numbers(text)
     n = max(1, len(x))
     counts = np.bincount(x, minlength=26)
-    cipher_order = list(np.argsort(-counts, kind="stable"))
-    plain_order = list(np.argsort(-dm.letter_prob, kind="stable"))
+    fixed = {classic.ALPHABET.index(c): classic.ALPHABET.index(p) for c, p in (fixed or {}).items()}
+    free_cipher = [s for s in np.argsort(-counts, kind="stable") if s not in fixed]
+    free_plain = [d for d in np.argsort(-dm.letter_prob, kind="stable") if d not in fixed.values()]
+    # only the free cipher letters may be swapped (all 26 when nothing is locked)
+    free = [int(v) for v in free_cipher] if fixed else list(range(26))
+    if len(free) < 2:
+        free = list(range(26))
     best_key, best_score = None, -math.inf
     for r in range(restarts):
         dec = np.zeros(26, dtype=np.int64)  # cipher letter -> plain letter
-        for s, d in zip(cipher_order, plain_order):
+        for s, d in fixed.items():
+            dec[s] = d
+        for s, d in zip(free_cipher, free_plain):
             dec[s] = d
         if r:
             for _ in range(r * 3):
-                i, j = rnd.randrange(26), rnd.randrange(26)
+                i, j = rnd.choice(free), rnd.choice(free)
                 dec[i], dec[j] = dec[j], dec[i]
         score = dm.score(dec[x]) * n
         local_key, local_score = dec.copy(), score
         for t in range(steps):
             T = start_T * (1 - t / steps) + 1e-3
-            i, j = rnd.randrange(26), rnd.randrange(26)
+            i, j = rnd.choice(free), rnd.choice(free)
             dec[i], dec[j] = dec[j], dec[i]
             new = dm.score(dec[x]) * n
             if new > score or rnd.random() < math.exp((new - score) / T):
@@ -424,6 +440,61 @@ def dictionary_attack(packet: bytes, wordlist=None) -> dict:
 
 # --- All together ------------------------------------------------------------
 
+CHEAP = ("caesar", "affine", "vigenere", "transposition")  # fast; always tried
+# simple to complex: number of free key parameters (plain 0, Caesar 1, affine 2,
+# transposition <= 7 columns, Vigenere <= 12 letters, substitution 25, Playfair 25)
+COMPLEXITY = ("plain", "caesar", "affine", "transposition", "vigenere", "substitution", "playfair")
+# Substitution and Playfair have 25 free key parameters: on short texts their search finds a
+# meaningless plaintext that scores HIGHER than the true one (measured on the calibration
+# text: up to +0.66 at 50 letters, +0.29 at 100). The gain shrinks with length, so they must beat the other
+# candidates by OVERFIT_C / sqrt(letters) (0.45 at 50, 0.23 at 200), and below
+# MIN_LETTERS_25 letters their solution is not accepted.
+HIGH_PARAM = ("substitution", "playfair")
+OVERFIT_C = 3.2  # 95th percentile of the needed margin at 50 letters, measured on the CALIBRATION text
+MIN_LETTERS_25 = 200
+
+
+def _select(cand: dict, n_letters: int) -> str:
+    """Pick the winning type: best penalized score; within 0.05 of it, the simplest."""
+    pen = OVERFIT_C / max(n_letters, 1) ** 0.5
+    adj = {t: s - (pen if t in HIGH_PARAM else 0.0) for t, (s, _, _) in cand.items()}
+    best = max(adj.values())
+    return next(t for t in COMPLEXITY if t in adj and adj[t] >= best - 0.05)
+
+
+def _accept(ctype: str, confidence: float, n_letters: int, plaintext: str = "") -> tuple[bool, str | None]:
+    # A repeating pattern ("ILERILERILER...") can score high in the trigram model; real
+    # Turkish text of 20+ letters uses far more than 8 distinct letters.
+    if plaintext and len(set(plaintext)) < 8:
+        return False, "Çözüm tekrar eden bir örüntü; gerçek bir Türkçe metin değil."
+    if confidence < calibration()["threshold"]:
+        return False, ("Çözülen metin Türkçeye yeterince benzemiyor; "
+                       "güven eşiğin altında. En olası tahmin gösteriliyor ama güvenilmez.")
+    if ctype in HIGH_PARAM and n_letters < MIN_LETTERS_25:
+        return False, (f"{TYPE_NAMES[ctype]} şifresinin anahtarında 25 serbest harf var; "
+                       f"{MIN_LETTERS_25} harften kısa metinde bulunan çözüm güvenilir değil.")
+    return True, None
+
+
+def _candidates(text: str, ctype: str, dm) -> dict:
+    """Run the breakers worth trying; return {type: (lm_score, key, plaintext)}."""
+    to_try = set(CHEAP)
+    if ctype in MONO:
+        to_try.add("substitution")  # monoalphabetic ciphers are confused with each other
+    if ctype in ("substitution", "playfair"):  # expensive; only if predicted
+        to_try.add(ctype)
+    cand = {}
+    for t in to_try:
+        try:
+            k, c = BREAKERS[t](text)
+            cand[t] = (dm.score_text(c), k, c)
+        except Exception:
+            pass
+    plain = classic.clean(text)
+    cand["plain"] = (dm.score_text(plain), None, plain)
+    return cand
+
+
 def auto_break(text: str, aes_attack: bool = True) -> dict:
     # 1) Modern encrypted packet (AES-256-GCM): hex but starts with the SIF1 magic,
     #    so it is filtered out BEFORE general format recognition.
@@ -446,32 +517,29 @@ def auto_break(text: str, aes_attack: bool = True) -> dict:
     ctype = next(iter(probs))
     result = {"layer": "classic", "type": ctype, "type_name": TYPE_NAMES[ctype], "probs": probs}
     dm = language_model.model()
-    if ctype == "plain":
-        result.update(key=None, plaintext=classic.clean(text))
-    elif ctype in MONO:
-        # Monoalphabetic ciphers (Caesar, affine, substitution) are statistically similar;
-        # the classifier may confuse them. Try all three, pick the most language-like.
-        # MONO order is simple to complex (Caesar 1, affine 2, substitution 25 free
-        # parameters). Substitution has many parameters and may overfit, raising the score
-        # a little; so among candidates within 0.05 of the best, the SIMPLEST cipher wins.
-        cand = {t_: (dm.score_text(c), k, c) for t_ in MONO for k, c in [BREAKERS[t_](text)]}
-        best_score = max(s for s, _, _ in cand.values())
-        for t_ in MONO:  # MONO is already simple to complex
-            if cand[t_][0] >= best_score - 0.05:
-                ctype = t_
-                _, key, plaintext = cand[t_]
-                break
-        result.update(type=ctype, type_name=TYPE_NAMES[ctype], key=key, plaintext=plaintext)
-    else:
-        key, plaintext = BREAKERS[ctype](text)
-        result.update(key=key, plaintext=plaintext)
+    # The classifier is not used as a hard decision: on short texts it is often wrong, and the
+    # breaker of a wrong type (e.g. substitution, 25 free parameters) can fit a meaningless
+    # Turkish-looking text. So the cheap breakers always run, the expensive ones only when
+    # predicted, and the most language-like plaintext wins (with an overfitting penalty for
+    # the 25-parameter ciphers; near-ties go to the SIMPLEST cipher, see _select).
+    n_letters = len(classic.clean(text))
+    cand = _candidates(text, ctype, dm)
+    predicted = ctype
+    ctype = _select(cand, n_letters)
+    accepted, reason = _accept(ctype, confidence_score(cand[ctype][0]), n_letters, cand[ctype][2])
+    if not accepted and predicted in cand and predicted != ctype:
+        # Nothing was solved: report the classifier's type (best available type information)
+        # rather than the type of whichever failed breaker happened to score highest.
+        ctype = predicted
+        accepted, reason = _accept(ctype, confidence_score(cand[ctype][0]), n_letters, cand[ctype][2])
+    _, key, plaintext = cand[ctype]
+    result.update(type=ctype, type_name=TYPE_NAMES[ctype], key=key, plaintext=plaintext)
     result["lm_score"] = dm.score_text(result["plaintext"])
     result["type_confidence"] = float(next(iter(probs.values())))  # classifier top probability
     result["confidence"] = confidence_score(result["lm_score"])
-    result["accepted"] = result["confidence"] >= calibration()["threshold"]
-    if not result["accepted"]:
-        result["reject_reason"] = ("Çözülen metin Türkçeye yeterince benzemiyor; "
-                                   "güven eşiğin altında. En olası tahmin gösteriliyor ama güvenilmez.")
+    result["accepted"] = accepted
+    if reason:
+        result["reject_reason"] = reason
     try:
         result["segmented"] = segment.split(result["plaintext"])  # split space-less plaintext into words
     except Exception:
@@ -502,30 +570,25 @@ def nbest(text: str, n: int = 3, aes_attack: bool = True) -> dict:
     dm = language_model.model()
     probs = predict_type(text)
     ctype = next(iter(probs))
-    to_try = {"caesar", "affine", "vigenere", "transposition"}
-    if ctype in ("substitution", "playfair"):  # expensive; only if predicted
-        to_try.add(ctype)
-    cand = {}
-    for t in to_try:
-        try:
-            k, c = BREAKERS[t](text)
-            cand[t] = (dm.score_text(c), k, c)
-        except Exception:
-            pass
-    cand["plain"] = (dm.score_text(classic.clean(text)), None, classic.clean(text))
-    # among types giving the same plaintext keep the simplest (TYPES order is simple to complex)
-    simplicity = {t: i for i, t in enumerate(TYPES)}
+    cand = _candidates(text, ctype, dm)
+    # among types giving the same plaintext keep the simplest
+    simplicity = {t: i for i, t in enumerate(COMPLEXITY)}
     best_type = {}
     for t, (score, k, c) in cand.items():
         if c not in best_type or simplicity.get(t, 99) < simplicity.get(best_type[c], 99):
             best_type[c] = t
+    # rank by the same penalized score as auto_break (25-parameter ciphers overfit short texts)
+    n_letters = len(classic.clean(text))
+    pen = OVERFIT_C / max(n_letters, 1) ** 0.5
     selected = [(cand[t][0], t, cand[t][1], c) for c, t in best_type.items()]
-    selected.sort(key=lambda z: -z[0])
+    rank = lambda z: z[0] - (pen if z[1] in HIGH_PARAM else 0.0)
+    selected.sort(key=lambda z: (-rank(z), simplicity.get(z[1], 99)))
     out = []
     for score, t, k, c in selected[:n]:
         conf = confidence_score(score)
         item = {"type": t, "type_name": TYPE_NAMES[t], "key": k, "plaintext": c,
-                "lm_score": score, "confidence": conf, "accepted": conf >= calibration()["threshold"],
+                "lm_score": score, "rank_score": rank((score, t)), "confidence": conf,
+                "accepted": _accept(t, conf, n_letters, c)[0],
                 "prob": float(probs.get(t, 0.0))}
         try:
             item["segmented"] = segment.split(c)

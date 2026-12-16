@@ -133,6 +133,29 @@ def api_break():
     return jsonify(result)
 
 
+@app.post("/api/repair")
+def api_repair():
+    """Hybrid loop: the LLM repairs the breaker's plaintext, the repair is checked through the key."""
+    import llm_repair
+    d = request.get_json(force=True)
+    try:
+        return jsonify(llm_repair.repair_break(d.get("text", ""), d.get("type", ""), d.get("plaintext", "")))
+    except ImportError:
+        return error("Gerekli bir paket kurulu değil: pip install -r requirements.txt")
+    except llm_repair.LLMTimeout:
+        return error("Yapay zekâ süre sınırı içinde cevap vermedi. Tekrar deneyin.")
+    except Exception as e:  # missing credentials, network or API errors
+        name = type(e).__name__
+        low = str(e).lower()
+        if "limit" in low or "usage" in low:
+            return error("Claude kullanım limitiniz dolmuş. Limit yenilendikten sonra tekrar deneyin.")
+        if "bulunamadı" in low:
+            return error("Claude Code bu bilgisayarda bulunamadı. Kurup 'claude auth login' ile giriş yapın.")
+        if name in ("AuthenticationError", "PermissionDeniedError") or any(w in low for w in ("credentials", "api_key", "api key", "authenticate", "login")):
+            return error("Yapay zekâya erişilemedi. Kendi terminalinizde 'claude auth login' ile giriş yapıp sunucuyu o terminalden başlatın.")
+        return error(f"Yapay zekâ isteği başarısız: {name}: {e}")
+
+
 @app.post("/api/layers")
 def api_layers():
     text = request.get_json(force=True).get("text", "")
@@ -242,6 +265,21 @@ def api_classic():
             if not classic.clean(key):
                 return error("Vigenère anahtarı en az bir harf içermeli.")
             return jsonify({"result": getattr(classic, op)(text, key)})
+        if op == "substitution_encrypt":
+            k = classic.clean(key)
+            if len(k) != 26 or len(set(k)) != 26:
+                return error("Yerine koyma anahtarı 26 harfin her birini bir kez içermeli.")
+            return jsonify({"result": classic.substitution_encrypt(text, k)})
+        if op == "affine_encrypt":
+            parts = [x for x in key.replace(";", ",").replace(" ", ",").split(",") if x]
+            a, b = int(parts[0]), int(parts[1])
+            if a % 26 not in classic.AFFINE_A:
+                return error("Affine için a sayısı 26 ile ortak böleni olmayan bir tek sayı olmalı (1, 3, 5, 7, 9, 11, 15, 17, 19, 21, 23, 25).")
+            return jsonify({"result": classic.affine_encrypt(text, a % 26, b % 26)})
+        if op in ("playfair_encrypt", "transposition_encrypt"):
+            if len(classic.clean(key)) < 2:
+                return error("Anahtar kelime en az iki harf içermeli.")
+            return jsonify({"result": getattr(classic, op)(text, classic.clean(key))})
         if op == "caesar_break":
             k, solved = classic.caesar_break(text, lang)
             return jsonify({"result": solved, "key": k})
@@ -250,8 +288,8 @@ def api_classic():
                 return error("Vigenère kırmak için en az ~100 harflik şifreli metin gerekir.")
             k, solved = classic.vigenere_break(text, lang)
             return jsonify({"result": solved, "key": k})
-    except ValueError:
-        return error("Sezar anahtarı bir tam sayı olmalı.")
+    except (ValueError, IndexError):
+        return error("Anahtar sayı olmalı: Sezar için bir sayı (ör. 7), affine için iki sayı (ör. 5,8).")
     return error("Bilinmeyen işlem.")
 
 

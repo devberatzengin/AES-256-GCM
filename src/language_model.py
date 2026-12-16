@@ -1,7 +1,8 @@
 """Turkish trigram language model (ASCII-folded A-Z, no spaces).
 
-Corpus: data/turkish_corpus.txt. The last paragraphs (TEST_PARAGRAPHS) are not part of
-training; they are used as test text in experiments, so the model does not "memorize" it.
+Corpus: data/turkish_corpus.txt, split three ways: training (model + classifier),
+calibration (confidence threshold only) and test (the last TEST_PARAGRAPHS; experiments
+only). The test text is never used for training or tuning.
 
 Probability is a linear mixture of trigram / bigram / unigram counts
 (Jelinek-Mercer smoothing): P(c|ab) = l3*P3 + l2*P2 + l1*P1.
@@ -16,6 +17,9 @@ import classic
 FOLDER = os.path.dirname(os.path.abspath(__file__))
 CORPUS = os.path.join(FOLDER, "data", "turkish_corpus.txt")
 TEST_PARAGRAPHS = 7
+# Paragraphs just before the test ones: used ONLY to calibrate the confidence threshold.
+# Neither the model nor the classifier sees them, and the test text is never used for tuning.
+CALIBRATION_PARAGRAPHS = 5
 L3, L2, L1 = 0.6, 0.3, 0.1
 
 
@@ -25,7 +29,11 @@ def paragraphs():
 
 
 def training_text() -> str:
-    return classic.clean(" ".join(paragraphs()[:-TEST_PARAGRAPHS]))
+    return classic.clean(" ".join(paragraphs()[:-(TEST_PARAGRAPHS + CALIBRATION_PARAGRAPHS)]))
+
+
+def calibration_text() -> str:
+    return classic.clean(" ".join(paragraphs()[-(TEST_PARAGRAPHS + CALIBRATION_PARAGRAPHS):-TEST_PARAGRAPHS]))
 
 
 def test_text() -> str:

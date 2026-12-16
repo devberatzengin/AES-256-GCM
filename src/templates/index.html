@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Parola ile Dosya Şifreleme · Demo</title>
+<title>Otomatik Şifre Tanıma ve Çözme</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Serif+4:wght@400;600&family=Source+Sans+3:wght@400;600&family=Source+Code+Pro:wght@400;600&display=swap">
 <style>
   :root {
@@ -44,6 +44,7 @@
   .msg { border-radius:3px; padding:12px 14px; margin-top:14px; font-size:16px; display:none; white-space:pre-wrap; border-left:4px solid; }
   .msg.ok { display:block; background:var(--ok-bg); color:var(--ok); border-color:var(--ok); }
   .msg.err { display:block; background:var(--red-bg); color:var(--red); border-color:var(--red); }
+  .msg.info { display:block; background:#F3F2EE; color:var(--soft); border-color:var(--line); }
   .mono { font-family:'Source Code Pro', monospace; }
   .out { font-family:'Source Code Pro', monospace; font-size:14px; background:#fff; border:1px solid var(--line); border-radius:3px; padding:12px; min-height:46px; word-break:break-all; white-space:pre-wrap; }
   /* hex view */
@@ -77,174 +78,126 @@
 </head>
 <body>
 <header>
-  <h1>Parola ile Dosya Şifreleme</h1>
-  <p class="alt">Türkçe metinler için otomatik şifre türü tanıma ve kırma</p>
+  <h1>Otomatik Şifre Tanıma ve Çözme</h1>
+  <p class="alt">Kaynağı bilinmeyen bir verinin kodlama mı, hash mi, şifre mi olduğunu bulan ve çözülebiliyorsa çözen sistem</p>
   <nav role="tablist">
-    <button role="tab" data-tab="kirici" aria-selected="true">Otomatik kırıcı</button>
-    <button role="tab" data-tab="butunluk" aria-selected="false">Bütünlük demosu</button>
-    <button role="tab" data-tab="dosya" aria-selected="false">Dosya şifrele / çöz</button>
-    <button role="tab" data-tab="klasik" aria-selected="false">Klasik şifreler</button>
-    <button role="tab" data-tab="testler" aria-selected="false">Birim testler</button>
-    <button role="tab" data-tab="sir" aria-selected="false">Sır tarayıcı</button>
-    <button role="tab" data-tab="ozet" aria-selected="false">Hash kır</button>
-    <button role="tab" data-tab="uzunluk" aria-selected="false">Anahtar uzunluğu</button>
-    <button role="tab" data-tab="katman" aria-selected="false">Çok katmanlı</button>
-    <button role="tab" data-tab="benchmark" aria-selected="false">Benchmark</button>
+    <button role="tab" data-tab="coz" aria-selected="true">Çöz</button>
+    <button role="tab" data-tab="ornek" aria-selected="false">Örnek üret</button>
+    <button role="tab" data-tab="sifrele" aria-selected="false">Şifrele</button>
   </nav>
 </header>
 <main>
 
-<!-- Bütünlük demosu -->
-<section class="tab on" id="kirici">
+<!-- Çöz -->
+<section class="tab on" id="coz">
   <h2>Veriyi ver, ne olduğunu bulsun ve çözsün</h2>
-  <p class="lead">Üç katman: (1) Backend biçimi — Base64, hex, JWT, URL kodu, bcrypt/MD5/SHA özeti; kodlama ise anahtarsız açılır, özet ise tek yönlüdür. (2) Modern şifre — AES-256-GCM paketinde anahtar kırılamaz, yalnızca zayıf parolaya Türkçe sözlük saldırısı. (3) Klasik şifre — tür istatistiksel olarak tanınır ve Türkçe dil modeliyle anahtarı bilmeden çözülür.</p>
+  <p class="lead">Sistem veriyi tanır ve türüne göre işler: <b>kodlama</b> ise anahtarsız açar; <b>hash</b> ise türünü söyler ve parolayı Türkçe parola listesinde arar; <b>AES-256-GCM</b> paketi ise zayıf parolayı sözlükle dener; <b>klasik şifre</b> ise türünü bulur ve anahtarı bilmeden çözer. Veri üst üste birkaç kez kodlanmışsa katmanları tek tek açar.</p>
   <div class="card">
-    <div class="row" style="margin-bottom:14px">
-      <div style="flex:2"><label for="o-tur">Örnek üret</label>
-        <select id="o-tur" style="margin:0">
-          <option value="random">Rastgele tür</option>
-          <optgroup label="Backend biçimi"><option value="base64">Base64</option><option value="base32">Base32</option><option value="mors">Mors kodu</option><option value="rot47">ROT47</option><option value="jwt">JWT</option><option value="hash">SHA-256 özeti</option><option value="aes">AES-256-GCM (zayıf parola)</option></optgroup>
-          <optgroup label="Klasik şifre"><option value="caesar">Sezar</option><option value="affine">Affine</option><option value="vigenere">Vigenère</option><option value="substitution">Yerine koyma</option><option value="transposition">Sütunlu yer değiştirme</option><option value="playfair">Playfair</option></optgroup>
-        </select></div>
-      <div><label for="o-n">Uzunluk (harf)</label><input id="o-n" type="number" value="200" min="30" max="800" style="margin:0"></div>
-      <div style="align-self:flex-end;flex:0 0 auto"><button class="btn alt" id="o-uret">Örnek üret</button></div>
-    </div>
-    <p class="muted" id="o-bilgi" style="margin:0 0 10px"></p>
-    <label for="o-metin">Şifreli metin</label>
-    <textarea id="o-metin" style="min-height:130px" placeholder="Şifreli metni buraya yapıştır ya da örnek üret"></textarea>
-    <div style="display:flex;gap:10px"><button class="btn teal" id="o-kir">Türünü bul ve kır</button><button class="btn alt" id="o-nbest">En olası 3 çözüm</button></div>
+    <p class="muted" id="o-bilgi" style="margin:0 0 10px;display:none"></p>
+    <label for="o-metin">Bilinmeyen veri</label>
+    <textarea id="o-metin" style="min-height:130px" placeholder="Veriyi buraya yapıştır ya da “Örnek üret” sekmesinden bir örnek gönder"></textarea>
+    <div style="display:flex;gap:10px"><button class="btn teal" id="o-kir">Çöz</button><button class="btn alt" id="o-nbest">En olası 3 çözüm</button></div>
     <div class="msg" id="o-msg"></div>
   </div>
   <div class="card" id="o-sonuc" style="display:none">
     <div class="grid2">
       <div>
-        <label>Tahmin edilen tür</label>
+        <label>Tanınan tür</label>
         <p class="stat" id="o-tahmin" style="margin:0 0 14px"></p>
         <div id="o-olas"></div>
       </div>
       <div>
-        <label>Bulunan anahtar</label><div class="out" id="o-anahtar" style="margin-bottom:14px"></div>
+        <label id="o-anahtar-baslik">Bulunan anahtar</label><div class="out" id="o-anahtar" style="margin-bottom:14px"></div>
         <p class="muted" id="o-detay" style="margin:0"></p>
       </div>
     </div>
+    <div id="o-katman" style="display:none;margin-top:18px">
+      <label>Açılan katmanlar</label>
+      <table><thead><tr><th class="num" style="width:40px">#</th><th>Katman</th><th>Sonuç</th></tr></thead><tbody id="o-katman-tablo"></tbody></table>
+    </div>
     <label style="margin-top:18px">Çözüm</label>
     <div class="out" id="o-cozum"></div>
+    <div class="msg" id="o-gercek"></div>
+    <div id="o-yz" style="display:none;margin-top:18px">
+      <button class="btn alt" id="o-yz-btn">Yapay zekâ ile düzelt</button>
+      <p class="muted" style="margin:8px 0 0">Yapay zekâ çözümü okuyup düzeltir. Düzeltme ancak tek bir anahtarla açıklanabiliyorsa kabul edilir; uydurma düzeltmeler reddedilir.</p>
+      <div class="msg" id="o-yz-msg"></div>
+      <div id="o-yz-sonuc" style="display:none;margin-top:12px">
+        <table><thead><tr><th style="width:130px">Tur · tür</th><th>Yapay zekânın önerisi</th><th>Tutarlılık</th><th>Karar</th></tr></thead><tbody id="o-yz-tablo"></tbody></table>
+        <label style="margin-top:14px">Son çözüm</label>
+        <div class="out" id="o-yz-cozum"></div>
+      </div>
+    </div>
   </div>
   <div class="card" id="o-nbest-sonuc" style="display:none;margin-top:16px">
     <p class="stat" style="margin:0 0 12px">En olası çözümler</p>
-    <div id="o-nbest-liste"></div>
+    <table><thead><tr><th class="num" style="width:40px">#</th><th>Tür ve anahtar</th><th>Güven</th><th>Çözüm</th></tr></thead><tbody id="o-nbest-liste"></tbody></table>
   </div>
 </section>
 
-<section class="tab" id="sir">
-  <h2>Sır tarayıcı</h2>
-  <p class="lead">Yapıştırılan metni (config, log, kaynak kod) tarar; sızmış JWT, API anahtarı, parola hash'i, bağlantı dizgisi parolası, AES (SIF1) paketi ve Base64 verisi bulur. Aynı biçim/kırıcı motorunu kullanır. Sırlar maskelenir, ham değer gösterilmez. CLI: <span class="mono">python src/secret_scanner.py &lt;klasör&gt;</span></p>
-  <textarea id="s-metin" style="min-height:150px" placeholder="config / log / kod yapıştır"></textarea>
-  <div style="display:flex;gap:10px;margin-top:10px">
-    <button class="btn teal" id="s-tara">Tara</button>
-    <button class="btn alt" id="s-ornek">Örnek doldur</button>
-  </div>
-  <div class="msg" id="s-msg"></div>
-  <div class="card" id="s-sonuc" style="display:none;margin-top:20px">
-    <p class="stat" id="s-ozet" style="margin:0 0 12px"></p>
-    <table><thead><tr><th>Önem</th><th>Tür</th><th class="num">Satır</th><th>Kanıt</th><th>Açıklama</th></tr></thead><tbody id="s-tablo"></tbody></table>
-  </div>
-</section>
-
-<section class="tab" id="ozet">
-  <h2>Hash tanı ve kır</h2>
-  <p class="lead">Bir özet (hash) gir: türü uzunluğundan tanınır (MD5, SHA-1/224/256/384/512, bcrypt) ve Türkçe parola sözlüğüyle kırılmaya çalışılır. Özet tek yönlüdür; tek saldırı, aday parolaların özetini karşılaştırmaktır. CLI: <span class="mono">python src/hashes.py &lt;hash&gt;</span></p>
-  <label for="z-ozet">Hash</label>
-  <textarea id="z-ozet" style="min-height:70px" placeholder="örn. 5f4dcc3b5aa765d61d8327deb882cf99 veya $2b$..."></textarea>
-  <label for="z-liste" style="margin-top:12px">Parola listesi (boş bırak = yerleşik Türkçe liste)</label>
-  <textarea id="z-liste" style="min-height:70px" placeholder="her satıra bir parola (isteğe bağlı)"></textarea>
-  <div style="display:flex;gap:10px;margin-top:10px">
-    <button class="btn teal" id="z-kir">Tanı ve kır</button>
-    <button class="btn alt" id="z-ornek">Örnek doldur</button>
-  </div>
-  <div class="msg" id="z-msg"></div>
-  <div class="card" id="z-sonuc" style="display:none;margin-top:20px">
-    <div class="grid2">
-      <div><label>Tanınan tür</label><p class="stat" id="z-tur" style="margin:0 0 10px"></p><p class="muted" id="z-not" style="margin:0"></p></div>
-      <div><label>Sonuç</label><div class="out" id="z-cozum"></div></div>
-    </div>
-  </div>
-</section>
-
-<section class="tab" id="uzunluk">
-  <h2>Vigenère anahtar uzunluğu: Kasiski + Friedman</h2>
-  <p class="lead">Vigenère şifreli metinde anahtar uzunluğunu üç yöntemle tahmin eder: <b>Kasiski</b> (tekrar eden üçlülerin mesafe çarpanları), <b>Friedman</b> (IoC'den tek sayı tahmini) ve <b>sütun IoC</b> ortalaması. Kasiski kesin, Friedman kaba; doğru uzunlukta sütun IoC doğal dile yükselir.</p>
-  <textarea id="u-metin" style="min-height:120px" placeholder="Vigenère şifreli metni yapıştır"></textarea>
-  <button class="btn teal" id="u-coz" style="margin-top:10px">Analiz et</button>
-  <div class="msg" id="u-msg"></div>
-  <div class="card" id="u-sonuc" style="display:none;margin-top:20px">
-    <div class="grid2" style="margin-bottom:18px">
-      <div><label>Kasiski en iyi</label><p class="stat" id="u-kas" style="margin:0"></p></div>
-      <div><label>Friedman tahmini</label><p class="stat" id="u-fried" style="margin:0"></p></div>
-    </div>
-    <label>Kasiski oyları (uzunluk → kaç mesafeyi böler)</label>
-    <div id="u-kasbar" style="margin-bottom:18px"></div>
-    <label>Sütun IoC ortalaması (doğal dil ≈ 0,07; rastgele ≈ 0,038)</label>
-    <div id="u-ioc"></div>
-  </div>
-</section>
-
-<section class="tab" id="katman">
-  <h2>Çok katmanlı çözme</h2>
-  <p class="lead">Üst üste kodlanmış/şifrelenmiş metni katman katman soyar: her adımda biçim tanınır (Base64, hex, JWT, Mors, ROT47…) ve çözülür; klasik şifre katmanı güvenle kırılır; Türkçe düz metne ulaşınca durur. CTF ve gerçek veride yaygın. CLI: <span class="mono">python src/layers.py "&lt;metin&gt;"</span></p>
-  <textarea id="l-metin" style="min-height:120px" placeholder="üst üste kodlanmış metni yapıştır"></textarea>
-  <div style="display:flex;gap:10px;margin-top:10px">
-    <button class="btn teal" id="l-coz">Katmanları çöz</button>
-    <button class="btn alt" id="l-ornek">Örnek doldur</button>
-  </div>
-  <div class="msg" id="l-msg"></div>
-  <div class="card" id="l-sonuc" style="display:none;margin-top:20px">
-    <p class="stat" id="l-ozet" style="margin:0 0 14px"></p>
-    <div id="l-liste"></div>
-    <label style="margin-top:16px">Sonuç</label>
-    <div class="out" id="l-cozum"></div>
-  </div>
-</section>
-
-<section class="tab" id="butunluk">
-  <h2>AES-256-GCM: şifrele, boz, çözmeyi dene</h2>
-  <p class="lead">Metni şifrele, sonra şifreli paketin herhangi bir baytına tıklayarak tek bitini değiştir. Doğru parolayla bile çözme reddedilir. Yanlış parola da aynı hatayı verir.</p>
+<!-- Örnek üret -->
+<section class="tab" id="ornek">
+  <h2>Örnek üret</h2>
+  <p class="lead">Seçilen türde şifreli bir örnek üretir. Örnekler, sistemin eğitiminde hiç kullanılmamış Türkçe metinlerden alınır. Örneği “Çöz” sekmesine gönderdiğinde gerçek tür ve anahtar gizli tutulur, çözdükten sonra karşılaştırma için gösterilir.</p>
   <div class="card">
-    <div class="grid2">
-      <div><label for="b-metin">Metin</label><textarea id="b-metin">Bu mesaj gizlidir. Tek bir bit değişirse çözülemez.</textarea></div>
-      <div>
-        <label for="b-parola">Parola</label><input id="b-parola" type="text" value="abc123">
-        <button class="btn" id="b-sifrele">Şifrele</button>
-        <p class="muted" id="b-sure" style="margin:12px 0 0"></p>
-      </div>
+    <div class="row" style="margin-bottom:14px">
+      <div style="flex:2"><label for="r-tur">Tür</label>
+        <select id="r-tur" style="margin:0">
+          <option value="random">Rastgele tür</option>
+          <optgroup label="Klasik şifre"><option value="caesar">Sezar</option><option value="affine">Affine</option><option value="vigenere">Vigenère</option><option value="substitution">Yerine koyma</option><option value="transposition">Sütunlu yer değiştirme</option><option value="playfair">Playfair</option></optgroup>
+          <optgroup label="Modern şifre"><option value="aes">AES-256-GCM (zayıf parola)</option></optgroup>
+          <optgroup label="Kodlama"><option value="base64">Base64</option><option value="base32">Base32</option><option value="mors">Mors kodu</option><option value="rot47">ROT47</option><option value="jwt">JWT</option></optgroup>
+          <optgroup label="Hash"><option value="hash">SHA-256 özeti</option><option value="md5">MD5 özeti (zayıf parola)</option></optgroup>
+          <optgroup label="Çok katmanlı"><option value="katman">Sezar + Base64</option></optgroup>
+        </select></div>
+      <div><label for="r-n">Uzunluk (harf)</label><input id="r-n" type="number" value="200" min="30" max="800" style="margin:0"></div>
+      <div style="align-self:flex-end;flex:0 0 auto"><button class="btn" id="r-uret">Örnek üret</button></div>
     </div>
-  </div>
-  <div class="card" id="b-paket" style="display:none">
-    <div class="row" style="align-items:baseline"><h2 style="font-size:20px;flex:0 0 auto">Şifreli paket</h2><span class="muted" id="b-boyut" style="flex:1"></span></div>
-    <div class="legend">
-      <span style="--c:#EDE7DA">SIF1 imza (4 B)</span><span style="--c:#E3E8E3">salt (16 B)</span><span style="--c:#E4E6EC">nonce (12 B)</span>
-      <span style="--c:#F3F2EE">şifreli veri</span><span style="--c:#F1E1DF">GCM etiketi (16 B)</span><span style="--c:#9B2226">değiştirilen bayt</span>
+    <div id="r-sonuc" style="display:none">
+      <label>Üretilen veri</label>
+      <div class="out" id="r-metin" style="margin-bottom:14px"></div>
+      <button class="btn teal" id="r-gonder">Çöz sekmesinde dene</button>
     </div>
-    <div class="hex" id="b-hex"></div>
-    <div class="row" style="margin-top:16px">
-      <div style="flex:2"><label for="b-cparola">Çözme parolası</label><input id="b-cparola" type="text" value="abc123" style="margin:0"></div>
-      <div class="row" style="flex:3;align-self:flex-end">
-        <button class="btn teal" id="b-coz">Çöz</button>
-        <button class="btn alt" id="b-rastgele">Rastgele bir baytı boz</button>
-        <button class="btn alt" id="b-sifirla">Değişiklikleri geri al</button>
-      </div>
-    </div>
-    <div class="msg" id="b-msg"></div>
+    <div class="msg" id="r-msg"></div>
   </div>
 </section>
 
-<!-- Dosya -->
-<section class="tab" id="dosya">
-  <h2>Dosya şifrele / çöz</h2>
-  <p class="lead">Komut satırındaki <span class="mono">encrypt.py</span> aracının aynısı. Şifrelenen dosya <span class="mono">.enc</span> olarak iner; aynı parolayla geri çözülür.</p>
+<!-- Şifrele -->
+<section class="tab" id="sifrele">
+  <h2>Şifrele</h2>
+  <p class="lead">Bir metni klasik bir yöntemle ya da parolayla AES-256-GCM kullanarak şifrele. Sonucu “Çöz” sekmesine gönderip sistemin çözüp çözemediğini görebilirsin.</p>
+  <div class="card">
+    <h2 style="font-size:20px;margin-bottom:14px">Metin şifrele</h2>
+    <label for="k-metin">Metin</label>
+    <textarea id="k-metin" style="min-height:120px">Şifreleme, okunabilir bilgiyi yalnızca yetkili kişilerin geri çevirebileceği bir biçime dönüştürerek verileri korur. Eski dönemlerde kullanılan kaydırma yöntemleri her harfi alfabede belirli bir uzaklıktaki başka bir harfle değiştirirdi. Bu yöntemler elle kolayca uygulanabiliyordu fakat kırılmaları da bir o kadar kolaydı.</textarea>
+    <div class="row">
+      <div><label for="k-yontem">Yöntem</label>
+        <select id="k-yontem">
+          <optgroup label="Klasik şifre">
+          <option value="caesar">Sezar</option>
+          <option value="affine">Affine</option>
+          <option value="vigenere" selected>Vigenère</option>
+          <option value="substitution">Yerine koyma</option>
+          <option value="transposition">Sütunlu yer değiştirme</option>
+          <option value="playfair">Playfair</option>
+          </optgroup>
+          <optgroup label="Modern şifre"><option value="aes">AES-256-GCM (parola ile)</option></optgroup>
+        </select></div>
+      <div><label for="k-anahtar" id="k-anahtar-ad">Anahtar (kelime)</label><input id="k-anahtar" type="text" value="KALEM"></div>
+    </div>
+    <p class="muted" id="k-aciklama" style="margin:0 0 14px"></p>
+    <button class="btn" id="k-sifrele">Şifrele</button>
+    <div class="msg" id="k-msg"></div>
+    <div id="k-sonuc-kutu" style="display:none;margin-top:18px">
+      <label>Şifreli metin</label>
+      <div class="out" id="k-sonuc" style="margin-bottom:14px"></div>
+      <button class="btn teal" id="k-gonder">Çöz sekmesinde dene</button>
+    </div>
+  </div>
+
   <div class="grid2">
     <div class="card">
-      <h2 style="font-size:20px;margin-bottom:14px">Şifrele</h2>
+      <h2 style="font-size:20px;margin-bottom:14px">Dosya şifrele</h2>
       <label for="d-s-dosya">Dosya</label><input id="d-s-dosya" type="file" style="margin-bottom:14px">
       <label for="d-s-parola">Parola</label><input id="d-s-parola" type="password" autocomplete="new-password">
       <label for="d-s-parola2">Parola (tekrar)</label><input id="d-s-parola2" type="password" autocomplete="new-password">
@@ -252,70 +205,14 @@
       <div class="msg" id="d-s-msg"></div>
     </div>
     <div class="card">
-      <h2 style="font-size:20px;margin-bottom:14px">Çöz</h2>
+      <h2 style="font-size:20px;margin-bottom:14px">Dosya çöz</h2>
       <label for="d-c-dosya">.enc dosyası</label><input id="d-c-dosya" type="file" accept=".enc" style="margin-bottom:14px">
       <label for="d-c-parola">Parola</label><input id="d-c-parola" type="password" autocomplete="current-password">
       <button class="btn teal" id="d-coz">Çöz ve indir</button>
       <div class="msg" id="d-c-msg"></div>
     </div>
   </div>
-  <p class="muted">Dosyalar yalnızca bu bilgisayarda çalışan sunucuya gider ve saklanmaz. En fazla 50 MB.</p>
-</section>
-
-<!-- Klasik -->
-<section class="tab" id="klasik">
-  <h2>Klasik şifreler ve kırılmaları</h2>
-  <p class="lead">Sezar ve Vigenère ile şifrele; sonra sonucu girdiye taşıyıp anahtarı bilmeden kır. Kırma, frekans analizi (ki-kare) ve Vigenère için indeks-of-coincidence kullanır. Yalnızca A–Z harfler; Türkçe harfler ASCII’ye çevrilir.</p>
-  <div class="card">
-    <label for="k-metin">Metin</label>
-    <textarea id="k-metin" style="min-height:140px">Şifreleme, okunabilir bilgiyi yalnızca yetkili kişilerin geri çevirebileceği bir biçime dönüştürerek verileri korur. Eski dönemlerde kullanılan kaydırma yöntemleri her harfi alfabede belirli bir uzaklıktaki başka bir harfle değiştirirdi. Bu yöntemler elle kolayca uygulanabiliyordu fakat kırılmaları da bir o kadar kolaydı. Sabırlı bir çözümleyici her harfin metinde kaç kez geçtiğini sayar ve bu sayıları dilin bilinen harf sıklıklarıyla karşılaştırırdı.</textarea>
-    <div class="row">
-      <div><label for="k-islem">İşlem</label>
-        <select id="k-islem">
-          <option value="caesar_encrypt">Sezar · şifrele</option>
-          <option value="caesar_decrypt">Sezar · çöz</option>
-          <option value="caesar_break">Sezar · anahtarsız kır</option>
-          <option value="vigenere_encrypt" selected>Vigenère · şifrele</option>
-          <option value="vigenere_decrypt">Vigenère · çöz</option>
-          <option value="vigenere_break">Vigenère · anahtarsız kır</option>
-        </select></div>
-      <div id="k-anahtar-kutu"><label for="k-anahtar">Anahtar</label><input id="k-anahtar" type="text" value="ANAHTAR"></div>
-      <div id="k-dil-kutu" style="display:none"><label for="k-dil">Dil</label>
-        <select id="k-dil"><option value="auto">Otomatik</option><option value="tr">Türkçe</option><option value="en">İngilizce</option></select></div>
-    </div>
-    <div class="row" style="justify-content:flex-start">
-      <button class="btn" id="k-calistir" style="flex:0 0 auto">Çalıştır</button>
-      <button class="btn alt" id="k-tasi" style="flex:0 0 auto">Sonucu girdiye taşı</button>
-    </div>
-    <div class="msg" id="k-msg"></div>
-    <label style="margin-top:18px">Sonuç</label>
-    <div class="out" id="k-sonuc"></div>
-  </div>
-</section>
-
-<!-- Testler -->
-<section class="tab" id="testler">
-  <h2>Birim testler</h2>
-  <p class="lead"><span class="mono">test_all.py</span> içindeki testleri sunucuda çalıştırır: AES gidiş-dönüş, yanlış parola, bozulmuş dosya, aynı verinin farklı çıktısı, Sezar/Vigenère ve kırma testleri.</p>
-  <button class="btn" id="t-calistir">Testleri çalıştır</button>
-  <div class="card" id="t-sonuc" style="display:none;margin-top:20px">
-    <div class="summary"><span class="stat" id="t-ozet"></span><span class="muted" id="t-sure"></span></div>
-    <table><thead><tr><th>Test</th><th>Sonuç</th><th class="num">Süre</th></tr></thead><tbody id="t-tablo"></tbody></table>
-  </div>
-</section>
-
-<!-- Benchmark -->
-<section class="tab" id="benchmark">
-  <h2>Benchmark</h2>
-  <p class="lead"><span class="mono">benchmark.py</span>’yi çalıştırır: hız, anahtar uzayı ve kırılabilirlik. AES-GCM ve PBKDF2 ayrı ölçülür. Birkaç saniye sürer; <span class="mono">output/results.csv</span> ve <span class="mono">output/comparison.png</span> güncellenir.</p>
-  <button class="btn" id="bm-calistir">Benchmark’ı çalıştır</button>
-  <div id="bm-sonuc" style="display:none;margin-top:20px">
-    <div class="card">
-      <table><thead><tr><th class="num">Boyut (karakter)</th><th class="num">Sezar (sn)</th><th class="num">Vigenère (sn)</th><th class="num">AES-256-GCM (sn)</th><th class="num">PBKDF2 (sn)</th></tr></thead><tbody id="bm-tablo"></tbody></table>
-    </div>
-    <div class="card"><img class="chart" id="bm-grafik" alt="Şifreleme süresi ve anahtar uzayı karşılaştırma grafiği"></div>
-    <div class="card"><label>Çıktı</label><pre class="log" id="bm-cikti"></pre></div>
-  </div>
+  <p class="muted">Dosyalar AES-256-GCM ile şifrelenir ve <span class="mono">.enc</span> uzantısıyla iner. Dosyalar yalnızca bu bilgisayarda çalışan sunucuya gider ve saklanmaz. En fazla 50 MB.</p>
 </section>
 
 </main>
@@ -332,51 +229,266 @@ async function busy(btn, work) {
   const old = btn.textContent; btn.disabled = true; btn.textContent = 'Çalışıyor…';
   try { return await work(); } finally { btn.disabled = false; btn.textContent = old; }
 }
+const pct = x => '%' + Math.round(x * 100);
+function keyText(k) {
+  if (k === null || k === undefined) return '—';
+  if (Array.isArray(k) && k.every(x => typeof x === 'number')) return k.map(x => x + 1).join('-');
+  return String(k);
+}
 
 // Tabs
-document.querySelectorAll('nav button').forEach(b => b.onclick = () => {
-  document.querySelectorAll('nav button').forEach(x => x.setAttribute('aria-selected', x === b));
-  document.querySelectorAll('section.tab').forEach(s => s.classList.toggle('on', s.id === b.dataset.tab));
-});
-
-// --- Integrity demo ---
-let original = [], packet = [];
-const SHOW = 96;  // number of ciphertext bytes shown
-function drawHex() {
-  const h = [];
-  const byte = (i, cls) => `<b class="${cls}${packet[i] !== original[i] ? ' flip' : ''}" data-i="${i}" title="bayt ${i}">${packet[i].toString(16).padStart(2,'0')}</b>`;
-  const range = (a, b, cls) => { for (let i = a; i < b; i++) h.push(byte(i, cls)); };
-  range(0, 4, 'seg-magic'); range(4, 20, 'seg-salt'); range(20, 32, 'seg-nonce');
-  const dataEnd = packet.length - 16;
-  range(32, Math.min(dataEnd, 32 + SHOW), 'seg-veri');
-  if (dataEnd > 32 + SHOW) h.push(`<i>… +${dataEnd - 32 - SHOW} bayt …</i>`);
-  range(dataEnd, packet.length, 'seg-etiket');
-  $('b-hex').innerHTML = h.join('');
-  const changed = packet.filter((v, i) => v !== original[i]).length;
-  $('b-boyut').textContent = `${packet.length} bayt` + (changed ? ` · ${changed} bayt değiştirildi` : ' · değiştirilmemiş');
+function openTab(name) {
+  document.querySelectorAll('nav button').forEach(x => x.setAttribute('aria-selected', x.dataset.tab === name));
+  document.querySelectorAll('section.tab').forEach(s => s.classList.toggle('on', s.id === name));
 }
-$('b-hex').onclick = e => {
-  const i = e.target.dataset && e.target.dataset.i; if (i === undefined) return;
-  packet[i] ^= 1; drawHex(); $('b-msg').className = 'msg';
-};
-$('b-sifrele').onclick = () => busy($('b-sifrele'), async () => {
-  try {
-    const j = await postJSON('/api/text/encrypt', {text:$('b-metin').value, password:$('b-parola').value});
-    original = j.hex.match(/../g).map(x => parseInt(x, 16)); packet = original.slice();
-    $('b-sure').textContent = `Şifreleme ${j.ms} ms sürdü (çoğu PBKDF2 anahtar türetmesi). Her şifrelemede salt ve nonce yenilenir, çıktı değişir.`;
-    $('b-cparola').value = $('b-parola').value;
-    $('b-paket').style.display = 'block'; $('b-msg').className = 'msg'; drawHex();
-  } catch (e) { $('b-sure').textContent = e.message; }
-});
-$('b-coz').onclick = () => busy($('b-coz'), async () => {
-  const hex = packet.map(v => v.toString(16).padStart(2,'0')).join('');
-  try { const j = await postJSON('/api/text/decrypt', {hex, password:$('b-cparola').value}); msg($('b-msg'), 'Çözüldü: ' + j.text, 'ok'); }
-  catch (e) { msg($('b-msg'), 'Reddedildi: ' + e.message, 'err'); }
-});
-$('b-rastgele').onclick = () => { const i = Math.floor(Math.random() * packet.length); packet[i] ^= 1; drawHex(); $('b-msg').className = 'msg'; };
-$('b-sifirla').onclick = () => { packet = original.slice(); drawHex(); $('b-msg').className = 'msg'; };
+document.querySelectorAll('nav button').forEach(b => b.onclick = () => openTab(b.dataset.tab));
 
-// --- File ---
+// Send a text to the "Çöz" tab (sample info = true answer, shown after solving)
+let sampleInfo = null;
+function sendToSolve(text, info) {
+  $('o-metin').value = text; sampleInfo = info || null;
+  $('o-sonuc').style.display = 'none'; $('o-nbest-sonuc').style.display = 'none'; $('o-msg').className = 'msg';
+  $('o-yz').style.display = 'none'; $('o-yz-sonuc').style.display = 'none'; $('o-yz-msg').className = 'msg'; lastBreak = null;
+  $('o-bilgi').textContent = info ? 'Örnek yüklendi. Gerçek tür ve anahtar, çözdükten sonra karşılaştırma için gösterilecek.' : '';
+  $('o-bilgi').style.display = info ? '' : 'none';
+  openTab('coz');
+}
+$('o-metin').oninput = () => { sampleInfo = null; $('o-bilgi').style.display = 'none'; };
+
+// --- Çöz ---
+const FOLD = {'ç':'C','Ç':'C','ğ':'G','Ğ':'G','ı':'I','İ':'I','ö':'O','Ö':'O','ş':'S','Ş':'S','ü':'U','Ü':'U'};
+const letters = s => [...String(s)].map(c => FOLD[c] || c.toUpperCase()).join('').replace(/[^A-Z]/g, '');
+function sameLetters(a, b) {  // at least 90% of letters equal (same rule as the experiments)
+  a = letters(a); b = letters(b);
+  const n = Math.min(a.length, b.length); if (n < 10) return false;
+  let k = 0; for (let i = 0; i < n; i++) if (a[i] === b[i]) k++;
+  return k / n >= 0.9;
+}
+const MONO = ['caesar', 'affine', 'substitution'];
+function showBars(probs) {
+  $('o-olas').innerHTML = '';
+  (probs || []).forEach((o, i) => {
+    const d = document.createElement('div'); d.className = 'bar' + (i === 0 ? ' ilk' : '');
+    d.innerHTML = `<span class="ad"></span><i><b style="width:${(o.p * 100).toFixed(1)}%"></b></i><span class="v">%${(o.p * 100).toFixed(1)}</span>`;
+    d.querySelector('.ad').textContent = o.name; $('o-olas').appendChild(d);
+  });
+}
+function showLayers(L) {
+  const tb = $('o-katman-tablo'); tb.innerHTML = '';
+  L.layers.forEach((k, i) => {
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td class="num">${i + 1}</td><td><b></b><div class="muted"></div></td><td class="mono" style="font-size:13px;word-break:break-all"></td>`;
+    tr.querySelector('b').textContent = k.type;
+    tr.querySelector('.muted').textContent = k.status + (k.key ? ` · anahtar ${keyText(k.key)}` : (k.note ? ` · ${k.note}` : ''));
+    tr.children[2].textContent = k.preview;
+    tb.appendChild(tr);
+  });
+  $('o-katman').style.display = 'block';
+}
+
+$('o-kir').onclick = () => busy($('o-kir'), async () => {
+  $('o-msg').className = 'msg'; $('o-msg').textContent = ''; $('o-gercek').className = 'msg';
+  $('o-katman').style.display = 'none'; $('o-anahtar-baslik').textContent = 'Bulunan anahtar';
+  try {
+    const text = $('o-metin').value;
+    const j = await postJSON('/api/break', {text});
+    const layerName = {format:'Kodlama', modern:'Modern şifre', classic:'Klasik şifre'}[j.layer] || '';
+    let title = (j.name || j.type_name), detail = '', solution = '', found = null;
+    showBars(j.probs);
+
+    if (j.layer === 'format' && !j.decodable) {
+      // Hash: one-way; try the Turkish password list
+      const h = await postJSON('/api/hash', {digest:text});
+      title += ' · Hash';
+      $('o-anahtar-baslik').textContent = 'Parola';
+      if (h.found) {
+        $('o-anahtar').textContent = h.password; found = h.password;
+        solution = `Parola bulundu: ${h.password}`;
+        detail = `Hash tek yönlüdür, geri çevrilemez. Türkçe parola listesindeki parolaların ${h.algorithm} hash'i hesaplandı; ${h.tries}. denemede eşleşti (${h.seconds.toFixed(3)} sn).`;
+      } else {
+        $('o-anahtar').textContent = 'Listede yok';
+        solution = '(tek yönlü, geri çözülemez)';
+        detail = `Hash tek yönlüdür, geri çevrilemez. Türkçe parola listesindeki ${h.tries} aday denendi, eşleşen yok.`;
+      }
+    } else if (j.layer === 'format') {
+      // Encoding: open it, and keep peeling if there are more layers
+      title += ' · Kodlama';
+      $('o-anahtar').textContent = j.desc;
+      solution = j.plaintext; detail = j.note || '';
+      const L = await postJSON('/api/layers', {text});
+      if (L.solved_layers > 1) {
+        title = `${L.solved_layers} katmanlı veri`;
+        $('o-anahtar-baslik').textContent = 'Dış katman';
+        showLayers(L); solution = L.result;
+        detail = L.done ? 'Katmanlar tek tek açıldı ve Türkçe metne ulaşıldı.' : 'Katmanlar açıldı ama Türkçe metne ulaşılamadı.';
+      }
+    } else if (j.type === 'aes') {
+      title += ' · Modern şifre';
+      const s = j.attack;
+      $('o-anahtar-baslik').textContent = 'Parola';
+      $('o-anahtar').textContent = s.found ? s.password : 'Sözlükte yok'; found = s.found ? s.password : null;
+      solution = s.found ? s.plaintext : 'AES-256-GCM anahtarı kırılamaz. Parola sözlükte olmadığı için çözülemedi.';
+      detail = `Anahtar kırılamaz; yalnızca zayıf parola denenebilir. ${s.tries} parola denendi, ${s.seconds.toFixed(2)} sn (deneme başına ≈ ${(s.seconds / s.tries * 1000).toFixed(0)} ms, PBKDF2 maliyeti).`;
+    } else {
+      title += layerName ? ` · ${layerName}` : '';
+      $('o-anahtar').textContent = keyText(j.key); found = j.key;
+      if (REPAIRABLE.includes(j.type)) { lastBreak = {text, type: j.type, plaintext: j.plaintext}; $('o-yz').style.display = 'block'; }
+      solution = j.segmented ? j.segmented : j.plaintext;
+      const first = (j.probs || [])[0];
+      if (first && MONO.includes(first.type)) {
+        detail = `Sezar, Affine ve Yerine koyma benzer izler bıraktığı için üçü de denendi; Türkçeye en çok benzeyen sonuç seçildi (${j.type_name}). `;
+      }
+      detail += `Süre ${j.seconds.toFixed(2)} sn · dil skoru ${j.lm_score.toFixed(2)} (Türkçe düz metin ≈ −2,3)`;
+      if (j.confidence !== undefined) detail += ` · güven ${pct(j.confidence)}`;
+      detail += '.';
+      if (j.accepted === false) {
+        msg($('o-msg'), 'Çözülemedi: çıkan metin Türkçeye yeterince benzemiyor (güven eşiğin altında). Aşağıdaki tahmin güvenilmez.', 'err');
+        title += ' · belirsiz';
+        solution = '(güvenilmez) ' + solution;
+      }
+    }
+    $('o-tahmin').textContent = title;
+    $('o-detay').textContent = detail;
+    $('o-cozum').textContent = solution;
+    if (sampleInfo) {
+      const keyOk = sampleInfo.true_key && found !== null && String(keyText(found)).replace(/\s|a=|b=/g, '') === String(sampleInfo.true_key).replace(/\s/g, '');
+      const textOk = sampleInfo.plain && sameLetters(solution, sampleInfo.plain);
+      const ok = keyOk || textOk;
+      const hasKey = !['base64', 'base32', 'mors', 'rot47', 'jwt', 'hash'].includes(sampleInfo.type);
+      msg($('o-gercek'), `Örneğin gerçek türü: ${sampleInfo.type_name}` + (hasKey ? ` · gerçek anahtar/parola: ${sampleInfo.true_key}` : '') +
+          (ok ? ' · çözüm doğru ✓' : ''), ok ? 'ok' : 'info');
+    }
+    $('o-sonuc').style.display = 'block';
+  } catch (e) { msg($('o-msg'), e.message, 'err'); }
+});
+
+const REPAIRABLE = ['caesar', 'vigenere', 'substitution', 'affine', 'playfair'];  // affine/playfair: substitution is also tried
+let lastBreak = null;
+function repairReason(e) {
+  if (e.accepted) return 'Kabul: anahtar düzeltildi';
+  const r = e.reason || '';
+  if (r.includes('one key')) return 'Red: tek bir anahtarla açıklanamıyor (uydurma olabilir)';
+  if (r.includes('nothing to change')) return 'Değişiklik önermedi';
+  if (r.includes('unusable')) return 'Red: harf sayısı tutmuyor';
+  if (r.includes('unchanged')) return 'Anahtar zaten aynı';
+  return r;
+}
+$('o-yz-btn').onclick = () => busy($('o-yz-btn'), async () => {
+  if (!lastBreak) return;
+  $('o-yz-sonuc').style.display = 'none';
+  msg($('o-yz-msg'), 'Yapay zekâ çözümü okuyor. Bu 10–60 saniye sürebilir…', 'info');
+  try {
+    const j = await postJSON('/api/repair', lastBreak);
+    if (!j.log.length) { msg($('o-yz-msg'), 'Bu şifre türü için düzeltme döngüsü yok.', 'info'); return; }
+    const tb = $('o-yz-tablo'); tb.innerHTML = '';
+    j.log.forEach(e => {
+      const tr = document.createElement('tr');
+      const tname = {caesar: 'Sezar', vigenere: 'Vigenère', substitution: 'Yerine koyma'}[e.type] || e.type;
+      [`${e.round} · ${tname}`, e.llm || '—', e.consistency !== undefined ? pct(e.consistency) : '—', repairReason(e)].forEach((v, k) => {
+        const td = document.createElement('td'); td.textContent = v; if (k === 0) td.className = 'num'; if (k === 1) td.style.wordBreak = 'break-all'; tr.appendChild(td);
+      });
+      tb.appendChild(tr);
+    });
+    $('o-yz-cozum').textContent = (j.key ? `Anahtar: ${j.key} · ` : '') + j.plaintext;
+    $('o-yz-sonuc').style.display = 'block';
+    if (sampleInfo && sampleInfo.plain) {
+      msg($('o-yz-msg'), sameLetters(j.plaintext, sampleInfo.plain) ? 'Düzeltilmiş çözüm doğru ✓' : 'Düzeltilmiş çözüm hâlâ tam doğru değil.', sameLetters(j.plaintext, sampleInfo.plain) ? 'ok' : 'info');
+    } else {
+      const nothing = j.log.every(e => e.reason === 'LLM found nothing to change');
+      msg($('o-yz-msg'), j.changed ? 'Yapay zekânın düzeltmesi anahtarla doğrulandı ve uygulandı.'
+        : nothing ? 'Yapay zekâ çözümde düzeltilecek bir şey bulmadı: çözüm zaten doğru görünüyor.'
+        : 'Yapay zekânın önerisi anahtarla doğrulanamadı; programın çözümü olduğu gibi bırakıldı.', j.changed ? 'ok' : 'info');
+    }
+  } catch (e) { msg($('o-yz-msg'), e.message, 'err'); }
+});
+
+$('o-nbest').onclick = () => busy($('o-nbest'), async () => {
+  $('o-msg').className = 'msg'; $('o-msg').textContent = '';
+  try {
+    const j = await postJSON('/api/nbest', {text:$('o-metin').value, n:3});
+    const tb = $('o-nbest-liste'); tb.innerHTML = '';
+    (j.candidates || []).forEach((a, i) => {
+      const tr = document.createElement('tr');
+      tr.innerHTML = `<td class="num">${i + 1}</td><td></td><td></td><td class="mono" style="font-size:13px"></td>`;
+      if (a.layer === 'format' || a.type === 'aes') {
+        tr.children[1].textContent = a.name || a.type_name || a.type;
+        tr.children[3].textContent = a.plaintext || (a.attack && a.attack.plaintext) || '';
+      } else {
+        tr.children[1].textContent = a.type_name + (a.key != null ? ` (${keyText(a.key)})` : '');
+        tr.children[2].innerHTML = `<span class="pill ${a.accepted ? 'ok' : 'err'}">${pct(a.confidence || 0)}${a.accepted ? '' : ' · belirsiz'}</span>`;
+        tr.children[3].textContent = a.segmented || a.plaintext;
+      }
+      tb.appendChild(tr);
+    });
+    $('o-nbest-sonuc').style.display = 'block';
+  } catch (e) { msg($('o-msg'), e.message, 'err'); }
+});
+
+// --- Örnek üret ---
+const TYPE_NAMES = {caesar:'Sezar', affine:'Affine', vigenere:'Vigenère', substitution:'Yerine koyma', transposition:'Sütunlu yer değiştirme',
+  playfair:'Playfair', aes:'AES-256-GCM', base64:'Base64', base32:'Base32', mors:'Mors kodu', rot47:'ROT47', jwt:'JWT', hash:'SHA-256', md5:'MD5', katman:'Sezar + Base64'};
+// MD5 hashes of passwords from the project's Turkish password list (src/data/turkish_passwords.txt)
+const MD5_SAMPLES = [['galatasaray', 'c6728117c52bf483a8060714a0aa2429']];
+let generated = null;
+const b64 = s => btoa(unescape(encodeURIComponent(s)));
+$('r-uret').onclick = () => busy($('r-uret'), async () => {
+  $('r-msg').className = 'msg';
+  try {
+    const t = $('r-tur').value, n = +$('r-n').value;
+    let g;
+    if (t === 'md5') {
+      const [pw, h] = MD5_SAMPLES[Math.floor(Math.random() * MD5_SAMPLES.length)];
+      g = {type:'md5', text:h, true_key:pw};
+    } else if (t === 'katman') {
+      const c = await postJSON('/api/sample', {type:'caesar', length:n});
+      g = {type:'katman', text:b64(c.text), true_key:`Base64, ardından Sezar ${c.true_key}`, plain:c.plain};
+    } else {
+      g = await postJSON('/api/sample', {type:t, length:n});
+    }
+    g.type_name = TYPE_NAMES[g.type] || g.type;
+    generated = g;
+    $('r-metin').textContent = g.text;
+    $('r-sonuc').style.display = 'block';
+  } catch (e) { msg($('r-msg'), e.message, 'err'); }
+});
+$('r-gonder').onclick = () => { if (generated) sendToSolve(generated.text, generated); };
+
+// --- Şifrele: text ---
+const METHOD = {
+  caesar:   {label:'Anahtar (kaydırma sayısı)', value:'7', note:'Her harf alfabede aynı sayıda kaydırılır.'},
+  affine:   {label:'Anahtar (a,b)', value:'5,8', note:'Her harf x, (a·x + b) mod 26 konumundaki harfe çevrilir. a: 1, 3, 5, 7, 9, 11, 15, 17, 19, 21, 23 veya 25 olmalı.'},
+  vigenere: {label:'Anahtar (kelime)', value:'KALEM', note:'Her harf, anahtar kelimedeki sıradaki harf kadar kaydırılır; anahtar bitince başa dönülür.'},
+  substitution: {label:'Anahtar (26 harfin karışık sırası)', value:() => shuffled('ABCDEFGHIJKLMNOPQRSTUVWXYZ'), note:'A yerine anahtarın 1. harfi, B yerine 2. harfi… yazılır. Anahtar her seçişte rastgele üretilir; istersen kendin yaz.'},
+  transposition: {label:'Anahtar (kelime)', value:'KALEM', note:'Metin anahtar uzunluğunda satırlara yazılır, sütunlar anahtar harflerinin alfabe sırasıyla okunur.'},
+  playfair: {label:'Anahtar (kelime)', value:'GUVENLIK', note:'Anahtardan 5×5 harf tablosu kurulur (J, I ile birleşir); harfler ikişer ikişer şifrelenir.'},
+  aes:      {label:'Parola', value:'galatasaray', note:'Parola PBKDF2 ile 600.000 turda 256 bitlik anahtara çevrilir, metin AES-256-GCM ile şifrelenir. Zayıf bir parola seçersen sistem onu sözlükle bulabilir.'}
+};
+function shuffled(str) {
+  const a = str.split('');
+  for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+  return a.join('');
+}
+function methodFields() {
+  const m = METHOD[$('k-yontem').value];
+  $('k-anahtar-ad').textContent = m.label; $('k-anahtar').value = typeof m.value === 'function' ? m.value() : m.value; $('k-aciklama').textContent = m.note;
+}
+$('k-yontem').onchange = methodFields; methodFields();
+let encrypted = null;
+$('k-sifrele').onclick = () => busy($('k-sifrele'), async () => {
+  $('k-msg').className = 'msg';
+  try {
+    const y = $('k-yontem').value, text = $('k-metin').value, key = $('k-anahtar').value;
+    let out;
+    if (y === 'aes') out = (await postJSON('/api/text/encrypt', {text, password:key})).hex;
+    else out = (await postJSON('/api/classic', {op:y + '_encrypt', text, key})).result;
+    encrypted = {text:out, type:y, type_name:TYPE_NAMES[y], true_key:key, plain:text};
+    $('k-sonuc').textContent = out;
+    $('k-sonuc-kutu').style.display = 'block';
+  } catch (e) { msg($('k-msg'), e.message, 'err'); }
+});
+$('k-gonder').onclick = () => { if (encrypted) sendToSolve(encrypted.text, encrypted); };
+
+// --- Şifrele: file ---
 async function sendFile(op, input, password, msgEl) {
   const f = input.files[0];
   if (!f) return msg(msgEl, 'Önce bir dosya seç.', 'err');
@@ -394,246 +506,6 @@ $('d-sifrele').onclick = () => busy($('d-sifrele'), async () => {
   await sendFile('encrypt', $('d-s-dosya'), $('d-s-parola').value, $('d-s-msg'));
 });
 $('d-coz').onclick = () => busy($('d-coz'), () => sendFile('decrypt', $('d-c-dosya'), $('d-c-parola').value, $('d-c-msg')));
-
-// --- Classic ---
-function classicFields() {
-  const v = $('k-islem').value, brk = v.endsWith('_break');
-  $('k-anahtar-kutu').style.display = brk ? 'none' : '';
-  $('k-dil-kutu').style.display = brk ? '' : 'none';
-  if (!brk) {
-    const caesar = v.startsWith('caesar');
-    const k = $('k-anahtar');
-    if (caesar && !/^-?\d+$/.test(k.value)) k.value = '11';
-    if (!caesar && /^-?\d+$/.test(k.value)) k.value = 'ANAHTAR';
-  }
-}
-$('k-islem').onchange = classicFields;
-$('k-calistir').onclick = () => busy($('k-calistir'), async () => {
-  $('k-msg').className = 'msg';
-  try {
-    const j = await postJSON('/api/classic', {op:$('k-islem').value, text:$('k-metin').value, key:$('k-anahtar').value, lang:$('k-dil').value});
-    $('k-sonuc').textContent = j.result;
-    if (j.key !== undefined) msg($('k-msg'), 'Bulunan anahtar: ' + j.key, 'ok');
-  } catch (e) { msg($('k-msg'), e.message, 'err'); }
-});
-$('k-tasi').onclick = () => {
-  if (!$('k-sonuc').textContent) return;
-  $('k-metin').value = $('k-sonuc').textContent;
-  const v = $('k-islem').value;
-  if (v === 'caesar_encrypt') $('k-islem').value = 'caesar_break';
-  if (v === 'vigenere_encrypt') $('k-islem').value = 'vigenere_break';
-  classicFields();
-};
-
-// --- Tests ---
-$('t-calistir').onclick = () => busy($('t-calistir'), async () => {
-  try {
-    const j = await postJSON('/api/tests');
-    const passed = j.tests.filter(t => t.status === 'pass').length;
-    $('t-ozet').textContent = `${passed} / ${j.total} test geçti`;
-    $('t-ozet').style.color = j.success ? 'var(--ok)' : 'var(--red)';
-    $('t-sure').textContent = `toplam ${j.ms} ms`;
-    $('t-tablo').innerHTML = '';
-    j.tests.forEach(t => {
-      const tr = document.createElement('tr');
-      const ok = t.status === 'pass';
-      tr.innerHTML = `<td class="mono"></td><td><span class="pill ${ok ? 'ok' : 'err'}">${ok ? 'GEÇTİ' : (t.status === 'error' ? 'HATA' : 'BAŞARISIZ')}</span></td><td class="num">${t.ms} ms</td>`;
-      tr.firstChild.textContent = t.name;
-      $('t-tablo').appendChild(tr);
-      if (!ok) { const d = document.createElement('tr'); d.innerHTML = '<td colspan="3"><pre class="log"></pre></td>'; d.querySelector('pre').textContent = t.message; $('t-tablo').appendChild(d); }
-    });
-    $('t-sonuc').style.display = 'block';
-  } catch (e) { alert(e.message); }
-});
-
-// --- Benchmark ---
-const fmt = x => x < 0.001 ? x.toExponential(2) : x.toFixed(4);
-$('bm-calistir').onclick = () => busy($('bm-calistir'), async () => {
-  try {
-    const j = await postJSON('/api/benchmark');
-    $('bm-tablo').innerHTML = j.rows.map(s => `<tr><td class="num">${s.size_chars.toLocaleString('tr-TR')}</td><td class="num">${fmt(s.caesar_s)}</td><td class="num">${fmt(s.vigenere_s)}</td><td class="num">${fmt(s.aes_gcm_s)}</td><td class="num">${fmt(s.pbkdf2_s)}</td></tr>`).join('');
-    $('bm-grafik').src = j.chart;
-    $('bm-cikti').textContent = j.output;
-    $('bm-sonuc').style.display = 'block';
-  } catch (e) { alert(e.message); }
-});
-
-// --- Auto breaker ---
-let sampleInfo = null;
-$('o-uret').onclick = () => busy($('o-uret'), async () => {
-  try {
-    const j = await postJSON('/api/sample', {type:$('o-tur').value, length:+$('o-n').value});
-    sampleInfo = j; $('o-metin').value = j.text; $('o-sonuc').style.display = 'none'; $('o-msg').className = 'msg';
-    $('o-bilgi').textContent = 'Örnek üretildi (gerçek tür ve anahtar, kırdıktan sonra karşılaştırma için gösterilecek).';
-  } catch (e) { msg($('o-msg'), e.message, 'err'); }
-});
-$('o-metin').oninput = () => { sampleInfo = null; $('o-bilgi').textContent = ''; };
-$('o-kir').onclick = () => busy($('o-kir'), async () => {
-  $('o-msg').className = 'msg'; $('o-msg').textContent = '';
-  try {
-    const j = await postJSON('/api/break', {text:$('o-metin').value});
-    const layerName = {format:'Backend biçimi', modern:'Modern şifreleme', classic:'Klasik şifre'}[j.layer] || '';
-    $('o-tahmin').textContent = (j.name || j.type_name) + (layerName ? ` · ${layerName}` : '');
-    $('o-olas').innerHTML = '';
-    (j.probs || []).forEach((o, i) => {
-      const d = document.createElement('div'); d.className = 'bar' + (i === 0 ? ' ilk' : '');
-      d.innerHTML = `<span class="ad"></span><i><b style="width:${(o.p * 100).toFixed(1)}%"></b></i><span class="v">%${(o.p * 100).toFixed(1)}</span>`;
-      d.querySelector('.ad').textContent = o.name; $('o-olas').appendChild(d);
-    });
-    let detail = '';
-    if (j.layer === 'format') {
-      $('o-anahtar').textContent = j.desc;
-      if (j.decodable) { $('o-cozum').textContent = j.plaintext; }
-      else { $('o-cozum').textContent = '(tek yönlü, geri çözülemez)'; }
-      detail = j.note || '';
-    } else if (j.type === 'aes') {
-      const s = j.attack;
-      $('o-anahtar').textContent = s.found ? 'Parola: ' + s.password : 'Parola sözlükte yok';
-      $('o-cozum').textContent = s.found ? s.plaintext : 'AES-256-GCM anahtarı kırılamaz. Parola sözlükte olmadığı için çözülemedi.';
-      detail = `${s.tries} parola denendi, ${s.seconds.toFixed(2)} sn (deneme başına ≈ ${(s.seconds / s.tries * 1000).toFixed(0)} ms, PBKDF2 maliyeti).`;
-    } else {
-      $('o-anahtar').textContent = j.key === null ? '—' : String(j.key);
-      $('o-cozum').textContent = j.segmented ? j.segmented : j.plaintext;
-      detail = `Süre ${j.seconds.toFixed(2)} sn · dil skoru ${j.lm_score.toFixed(2)} (Türkçe düz metin ≈ −2,3).`;
-      if (j.confidence !== undefined) {
-        detail += ` · güven %${(j.confidence * 100).toFixed(0)}`;
-        if (j.type_confidence !== undefined) detail += ` · tür güveni %${(j.type_confidence * 100).toFixed(0)}`;
-      }
-      if (j.segmented) { detail += ' Çözüm kelimelere bölündü.'; }
-      if (j.accepted === false) {
-        msg($('o-msg'), 'Çözülemedi — güven eşiğin altında. Aşağıdaki en olası tahmin güvenilmez.', 'err');
-        $('o-tahmin').textContent += ' · belirsiz';
-        $('o-cozum').textContent = '(güven düşük, güvenilmez) ' + $('o-cozum').textContent;
-      }
-    }
-    if (sampleInfo) {
-      detail += ` Gerçek: ${sampleInfo.true_key}.`;
-    }
-    $('o-detay').textContent = detail;
-    $('o-sonuc').style.display = 'block';
-  } catch (e) { msg($('o-msg'), e.message, 'err'); }
-});
-
-// --- Secret scanner ---
-const secretSample = `# uygulama ayarlari
-DB_URL = "postgres://admin:S3cr3tPass@db.local:5432/app"
-password = "hunter2parola"
-AWS_KEY=AKIAIOSFODNN7EXAMPLE
-GITHUB_TOKEN=ghp_1234567890abcdefghijklmnopqrstuvwxyzAB
-jwt=eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjMiLCJyb2wiOiJhZG1pbiJ9.s5dXyZ
-md5=5f4dcc3b5aa765d61d8327deb882cf99
-not: bu satirda sir yok`;
-$('s-ornek').onclick = () => { $('s-metin').value = secretSample; };
-const sevColor = {yuksek:'#9B2226', orta:'#B5830B', dusuk:'#6b7280'};
-$('s-tara').onclick = () => busy($('s-tara'), async () => {
-  $('s-msg').className = 'msg'; $('s-msg').textContent = '';
-  try {
-    const j = await postJSON('/api/secret', {text:$('s-metin').value});
-    const c = j.counts;
-    $('s-ozet').textContent = `${j.findings.length} bulgu · yüksek ${c.yuksek}, orta ${c.orta}, düşük ${c.dusuk} · ${j.line_count} satır tarandı`;
-    const tb = $('s-tablo'); tb.innerHTML = '';
-    j.findings.forEach(b => {
-      const tr = document.createElement('tr');
-      const r = sevColor[b.severity] || '#000';
-      tr.innerHTML = `<td><b style="color:${r}">${b.severity}</b></td><td></td><td class="num">${b.line}</td><td class="mono"></td><td class="muted"></td>`;
-      tr.children[1].textContent = b.type; tr.children[3].textContent = b.evidence; tr.children[4].textContent = b.desc;
-      tb.appendChild(tr);
-    });
-    if (!j.findings.length) tb.innerHTML = '<tr><td colspan="5" class="muted">Sır bulunamadı.</td></tr>';
-    $('s-sonuc').style.display = 'block';
-  } catch (e) { msg($('s-msg'), e.message, 'err'); }
-});
-
-// --- Hash crack ---
-$('z-ornek').onclick = () => { $('z-ozet').value = '5f4dcc3b5aa765d61d8327deb882cf99'; $('z-liste').value = ''; };
-$('z-kir').onclick = () => busy($('z-kir'), async () => {
-  $('z-msg').className = 'msg'; $('z-msg').textContent = '';
-  try {
-    const j = await postJSON('/api/hash', {digest:$('z-ozet').value, wordlist:$('z-liste').value});
-    $('z-tur').textContent = (j.names && j.names.length) ? j.names.join(' / ') : 'tanınamadı';
-    $('z-not').textContent = j.note || j.error || '';
-    if (j.found) {
-      $('z-cozum').textContent = `Parola: ${j.password}  (${j.algorithm}, ${j.tries} denemede, ${j.seconds.toFixed(3)} sn)`;
-    } else if (j.valid) {
-      $('z-cozum').textContent = j.error ? j.error : `Parola sözlükte yok (${j.tries} deneme). Özet tek yönlü olduğundan listede yoksa geri çözülemez.`;
-    } else {
-      $('z-cozum').textContent = 'Tanınan bir özet biçimi değil.';
-    }
-    $('z-sonuc').style.display = 'block';
-  } catch (e) { msg($('z-msg'), e.message, 'err'); }
-});
-
-// --- Key length ---
-$('u-coz').onclick = () => busy($('u-coz'), async () => {
-  $('u-msg').className = 'msg'; $('u-msg').textContent = '';
-  try {
-    const j = await postJSON('/api/keylength', {text:$('u-metin').value});
-    $('u-kas').textContent = j.kasiski_best !== null ? `${j.kasiski_best} harf` : '—';
-    $('u-fried').textContent = `≈ ${j.friedman} harf`;
-    const kas = Object.entries(j.kasiski).sort((a,b) => b[1]-a[1]).slice(0,8);
-    const top = kas.length ? kas[0][1] : 1;
-    $('u-kasbar').innerHTML = '';
-    kas.forEach(([L,v], i) => {
-      const d = document.createElement('div'); d.className = 'bar' + (i===0 ? ' ilk' : '');
-      d.innerHTML = `<span class="ad">${L} harf</span><i><b style="width:${(v/top*100).toFixed(0)}%"></b></i><span class="v">${v}</span>`;
-      $('u-kasbar').appendChild(d);
-    });
-    const cols = Object.entries(j.column_ioc);
-    const best = j.column_ioc_best;
-    $('u-ioc').innerHTML = cols.map(([L,v]) => `<span class="mono" style="display:inline-block;width:120px;color:${L==best?'#9B2226':'#555'}">${L}: ${v.toFixed(3)}</span>`).join('');
-    $('u-sonuc').style.display = 'block';
-  } catch (e) { msg($('u-msg'), e.message, 'err'); }
-});
-
-// --- Multi-layer decoding ---
-const layerSample = 'SE9ITldVTE5PTERVREZPRFVWUlFCTE9PRFVHREpMR0hVSE5CREJKTFFPRFZMQlJVRVhEVURGT0RVRUhRQ0xRQkhVTFFIRURXRFVCREdER0hTUk9EUURRSE9ITldVTE5PSEZET0xWTFVZSEhKQ1JDSkRDTFZET1BEQ1ZEVU1MVldEVkJSUU9EVUxRTFE=';
-const statusColor = {'bitti':'#1a7f37','çözüldü':'#9B2226','kırıldı':'#9B2226','durdu':'#B5830B'};
-$('l-ornek').onclick = () => { $('l-metin').value = layerSample; };
-$('l-coz').onclick = () => busy($('l-coz'), async () => {
-  $('l-msg').className = 'msg'; $('l-msg').textContent = '';
-  try {
-    const j = await postJSON('/api/layers', {text:$('l-metin').value});
-    $('l-ozet').textContent = `${j.solved_layers} katman çözüldü` + (j.done ? ' · Türkçe düz metne ulaşıldı' : ' · düz metne ulaşılamadı');
-    const L = $('l-liste'); L.innerHTML = '';
-    j.layers.forEach((k, i) => {
-      const d = document.createElement('div'); d.className = 'row';
-      const r = statusColor[k.status] || '#555';
-      const extra = k.key ? ` · anahtar ${k.key}` : (k.note ? ` · ${k.note}` : '');
-      d.innerHTML = `<p class="n" style="width:40px">${i+1}</p><p style="flex:0 0 260px"><b style="color:${r}">${k.status}</b> · <span></span><span class="muted"></span></p><p class="r mono"></p>`;
-      d.querySelector('span:nth-child(1)').textContent = k.type;
-      d.querySelector('.muted').textContent = extra;
-      d.querySelector('.r').textContent = k.preview;
-      L.appendChild(d);
-    });
-    $('l-cozum').textContent = j.result;
-    $('l-sonuc').style.display = 'block';
-  } catch (e) { msg($('l-msg'), e.message, 'err'); }
-});
-
-// --- N-best solutions ---
-$('o-nbest').onclick = () => busy($('o-nbest'), async () => {
-  $('o-msg').className = 'msg'; $('o-msg').textContent = '';
-  try {
-    const j = await postJSON('/api/nbest', {text:$('o-metin').value, n:3});
-    const L = $('o-nbest-liste'); L.innerHTML = '';
-    (j.candidates || []).forEach((a, i) => {
-      if (a.layer === 'format' || a.type === 'aes') {
-        const d = document.createElement('div'); d.className = 'row';
-        d.innerHTML = `<p class="n">${i+1}</p><p class="r"></p>`;
-        d.querySelector('.r').textContent = (a.name || a.type_name || a.type) + (a.plaintext ? ' · ' + a.plaintext : '');
-        L.appendChild(d); return;
-      }
-      const g = Math.round((a.confidence||0)*100);
-      const color = a.accepted ? '#1a7f37' : '#B5830B';
-      const d = document.createElement('div'); d.className = 'row';
-      d.innerHTML = `<p class="n" style="width:40px">${i+1}</p><p style="flex:0 0 240px"><b></b> · <span style="color:${color}">güven %${g}</span>${a.accepted?'':' · belirsiz'}</p><p class="r mono"></p>`;
-      d.querySelector('b').textContent = a.type_name + (a.key!=null ? ` (${a.key})` : '');
-      d.querySelector('.r').textContent = a.segmented || a.plaintext;
-      L.appendChild(d);
-    });
-    $('o-nbest-sonuc').style.display = 'block';
-  } catch (e) { msg($('o-msg'), e.message, 'err'); }
-});
 </script>
 </body>
 </html>

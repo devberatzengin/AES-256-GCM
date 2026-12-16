@@ -229,8 +229,9 @@ class Tests(unittest.TestCase):
         r = breaker.nbest(classic.caesar_encrypt(P, 7), n=3)
         self.assertEqual(r["layer"], "classic")
         self.assertLessEqual(len(r["candidates"]), 3)
-        scores = [a["lm_score"] for a in r["candidates"]]
-        self.assertEqual(scores, sorted(scores, reverse=True))  # descending by language score
+        scores = [a["rank_score"] for a in r["candidates"]]
+        # descending by language score (with the overfitting penalty for 25-parameter ciphers)
+        self.assertEqual(scores, sorted(scores, reverse=True))
         self.assertEqual(classic.clean(r["candidates"][0]["plaintext"]), classic.clean(P))
         self.assertTrue(r["candidates"][0]["accepted"])
 
@@ -244,6 +245,85 @@ class Tests(unittest.TestCase):
         import breaker
         with self.assertRaises(ValueError):
             breaker.nbest("KISA")
+
+    # ---- hybrid loop (breaker + LLM repair); fake LLMs, no network ----
+
+    def _repair_case(self, ctype, key, n):
+        import breaker
+        import language_model
+        p = language_model.test_text()[200:200 + n]
+        return p, breaker.encrypt_type(p, ctype, key)
+
+    def test_repair_vigenere_perfect_llm(self):
+        import llm_repair
+        p, c = self._repair_case("vigenere", "KALEM", 45)
+        wrong = classic.vigenere_decrypt(c, "KALEN")  # one key letter wrong: 80% correct
+        r = llm_repair.repair_loop(c, "vigenere", wrong, llm=lambda prompt: p)
+        self.assertEqual(r["plaintext"], p)
+        self.assertEqual(r["key"], "KALEM")
+
+    def test_repair_vigenere_noisy_llm_still_finds_key(self):
+        import llm_repair
+        p, c = self._repair_case("vigenere", "KALEM", 60)
+        wrong = classic.vigenere_decrypt(c, "KALEN")
+        noisy = "".join("A" if i % 6 == 0 else ch for i, ch in enumerate(p))  # LLM gets 1 in 6 letters wrong
+        r = llm_repair.repair_loop(c, "vigenere", wrong, llm=lambda prompt: noisy, rounds=1)
+        self.assertEqual(r["key"], "KALEM")
+        self.assertEqual(r["plaintext"], p)  # the key, not the LLM text, decides the output
+
+    def test_repair_rejects_invented_text(self):
+        import language_model
+        import llm_repair
+        p, c = self._repair_case("vigenere", "KALEM", 60)
+        wrong = classic.vigenere_decrypt(c, "KALEN")
+        invented = language_model.training_text()[500:560]  # fluent Turkish, but not this message
+        r = llm_repair.repair_loop(c, "vigenere", wrong, llm=lambda prompt: invented)
+        self.assertFalse(r["changed"])
+        self.assertEqual(r["plaintext"], wrong)
+
+    def test_repair_rejects_wrong_length(self):
+        import llm_repair
+        p, c = self._repair_case("vigenere", "KALEM", 45)
+        wrong = classic.vigenere_decrypt(c, "KALEN")
+        r = llm_repair.repair_loop(c, "vigenere", wrong, llm=lambda prompt: p[:-3])
+        self.assertFalse(r["changed"])
+
+    def test_repair_substitution_locks_and_solves(self):
+        import llm_repair
+        key = "QWERTYUIOPASDFGHJKLZXCVBNM"
+        p, c = self._repair_case("substitution", key, 120)
+        import breaker
+        r = llm_repair.repair_loop(c, "substitution", classic.substitution_decrypt(c, "ABCDEFGHIJKLMNOPQRSTUVWXYZ"),
+                                   llm=lambda prompt: p)
+        self.assertTrue(r["changed"])
+        self.assertGreaterEqual(sum(a == b for a, b in zip(r["plaintext"], p)) / len(p), 0.9)
+
+    def test_repair_unsupported_type_unchanged(self):
+        import llm_repair
+        r = llm_repair.repair_loop("ABCDEF", "playfair", "XYZXYZ", llm=lambda prompt: "AAAAAA")
+        self.assertFalse(r["changed"])
+        self.assertEqual(r["plaintext"], "XYZXYZ")
+
+
+    def test_repair_break_substitution_fallback(self):
+        # the breaker called a substitution "affine": the substitution candidate is also repaired
+        import llm_repair
+        p, c = self._repair_case("substitution", "QWERTYUIOPASDFGHJKLZXCVBNM", 150)
+        r = llm_repair.repair_break(c, "affine", "X" * len(p), llm=lambda prompt: p)
+        self.assertEqual(r["tried"], ["substitution"])
+        self.assertTrue(r["changed"])
+        self.assertEqual(r["type"], "substitution")
+        self.assertGreaterEqual(sum(a == b for a, b in zip(r["plaintext"], p)) / len(p), 0.9)
+
+    def test_repair_break_keeps_breaker_answer_when_nothing_accepted(self):
+        import language_model
+        import llm_repair
+        p, c = self._repair_case("substitution", "QWERTYUIOPASDFGHJKLZXCVBNM", 150)
+        invented = language_model.training_text()[800:950]
+        r = llm_repair.repair_break(c, "playfair", "B" * len(p), llm=lambda prompt: invented)
+        self.assertFalse(r["changed"])
+        self.assertEqual(r["plaintext"], "B" * len(p))
+        self.assertEqual(r["type"], "playfair")
 
 
 if __name__ == "__main__":
