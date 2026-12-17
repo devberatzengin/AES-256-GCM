@@ -186,16 +186,64 @@ def _shortest_period(k: np.ndarray) -> np.ndarray:
     return k
 
 
+def periodic_crib_break(x, sc, ctype, crib, max_len=12, top=8):
+    """Known-plaintext (crib) attack, crib position unknown: every placement p and period L implies
+    key values for the columns the crib covers (must agree when the crib is longer than L); the
+    other columns start from their unigram best. The `top` placements by LM score are completed by
+    the normal column search with the implied columns locked."""
+    m, n, k = sc.a.m, len(x), len(crib)
+    lp = np.log(np.maximum(sc.letter_prob, 1e-12))
+    scored = []
+    for L in range(1, max(1, min(max_len, n // 3)) + 1):
+        col = _column_decrypt(ctype, x, L, m)
+        free_best = [max(range(m), key=lambda kv: lp[col(r, kv)[1]].sum()) for r in range(L)]
+        for p in range(0, n - k + 1):
+            fixed, ok = {}, True
+            for j in range(k):
+                r = (p + j) % L
+                # key value that maps cipher position p+j to crib[j] in column r
+                cand = [kv for kv in range(m) if col(r, kv)[1][(p + j) // L] == crib[j]]
+                if not cand or fixed.get(r, cand[0]) != cand[0]:
+                    ok = False
+                    break
+                fixed[r] = cand[0]
+            if not ok:
+                continue
+            key = np.array([fixed.get(r, free_best[r]) for r in range(L)], dtype=np.int64)
+            plain = ciphers.decrypt(x, ctype, key, m) if ctype != "autokey" else None
+            if plain is None:
+                plain = np.empty(n, dtype=np.int64)
+                for r in range(L):
+                    pos, val = col(r, key[r])
+                    plain[pos] = val
+            scored.append((_search_fn(sc)(plain) - _penalty(L * math.log2(m), n), L, fixed))
+    scored.sort(key=lambda z: -z[0])
+    cands = []
+    for _, L, fixed in scored[:top]:
+        s = periodic_break(x, sc, ctype, fixed_cols=fixed, lengths=[L], pair_moves=False)
+        cands.append((s.score, s.plain, s.key, 0.0))
+    if not cands:
+        return periodic_break(x, sc, ctype, max_len=max_len)
+    s, p, kk = _best_full(cands, sc, crib, top=len(cands))
+    return Solution(ctype, p, kk, s, {"crib": True})
+
+
 def vigenere_break(x, sc, crib=None, **kw):
+    if crib is not None and len(crib) and "fixed_cols" not in kw:
+        return periodic_crib_break(x, sc, "vigenere", crib)
     return periodic_break(x, sc, "vigenere", crib=crib, **kw)
 
 
 def beaufort_break(x, sc, crib=None, **kw):
+    if crib is not None and len(crib) and "fixed_cols" not in kw:
+        return periodic_crib_break(x, sc, "beaufort", crib)
     return periodic_break(x, sc, "beaufort", crib=crib, **kw)
 
 
 def autokey_break(x, sc, crib=None, **kw):
     kw.setdefault("max_len", 10)
+    if crib is not None and len(crib) and "fixed_cols" not in kw:
+        return periodic_crib_break(x, sc, "autokey", crib, max_len=kw["max_len"])
     return periodic_break(x, sc, "autokey", crib=crib, **kw)
 
 

@@ -1,0 +1,12 @@
+{
+ "document_intersections": {
+  "calibration&train": 0,
+  "calibration&test": 0,
+  "calibration&ood": 0,
+  "test&train": 0,
+  "ood&train": 0,
+  "ood&test": 0
+ },
+ "window_overlaps_in_400_samples": 0,
+ "test_windows_found_verbatim_in_train(40 letters, of 300)": 0
+}

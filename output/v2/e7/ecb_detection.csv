@@ -1,0 +1,37 @@
+size,plaintext,mode,flagged_ecb_rate
+128,doğal metin,ECB,0.0
+128,doğal metin,CBC,0.0
+128,doğal metin,CTR,0.0
+128,doğal metin,GCM,0.0
+128,yapısal kayıt (73 B),ECB,0.0
+128,yapısal kayıt (73 B),CBC,0.0
+128,yapısal kayıt (73 B),CTR,0.0
+128,yapısal kayıt (73 B),GCM,0.0
+128,hizalı kayıt (32 B),ECB,1.0
+128,hizalı kayıt (32 B),CBC,0.0
+128,hizalı kayıt (32 B),CTR,0.0
+128,hizalı kayıt (32 B),GCM,0.0
+512,doğal metin,ECB,0.01
+512,doğal metin,CBC,0.0
+512,doğal metin,CTR,0.0
+512,doğal metin,GCM,0.0
+512,yapısal kayıt (73 B),ECB,0.0
+512,yapısal kayıt (73 B),CBC,0.0
+512,yapısal kayıt (73 B),CTR,0.0
+512,yapısal kayıt (73 B),GCM,0.0
+512,hizalı kayıt (32 B),ECB,1.0
+512,hizalı kayıt (32 B),CBC,0.0
+512,hizalı kayıt (32 B),CTR,0.0
+512,hizalı kayıt (32 B),GCM,0.0
+2048,doğal metin,ECB,0.19
+2048,doğal metin,CBC,0.0
+2048,doğal metin,CTR,0.0
+2048,doğal metin,GCM,0.0
+2048,yapısal kayıt (73 B),ECB,1.0
+2048,yapısal kayıt (73 B),CBC,0.0
+2048,yapısal kayıt (73 B),CTR,0.0
+2048,yapısal kayıt (73 B),GCM,0.0
+2048,hizalı kayıt (32 B),ECB,1.0
+2048,hizalı kayıt (32 B),CBC,0.0
+2048,hizalı kayıt (32 B),CTR,0.0
+2048,hizalı kayıt (32 B),GCM,0.0

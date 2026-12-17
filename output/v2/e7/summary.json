@@ -1,0 +1,49 @@
+{
+ "classifier_accuracy": 0.88,
+ "by_size": [
+  {
+   "size": 64,
+   "acc": 0.8372
+  },
+  {
+   "size": 128,
+   "acc": 0.8367
+  },
+  {
+   "size": 256,
+   "acc": 0.8529
+  },
+  {
+   "size": 512,
+   "acc": 0.8133
+  },
+  {
+   "size": 1024,
+   "acc": 0.9671
+  },
+  {
+   "size": 2048,
+   "acc": 0.9671
+  }
+ ],
+ "nonce": [
+  {
+   "nonce_reuse": true,
+   "n": 60,
+   "flagged": 60,
+   "rate": 1.0,
+   "xor_textness_mean": 0.6834,
+   "xor_textness_min": 0.5692,
+   "xor_textness_max": 0.7581
+  },
+  {
+   "nonce_reuse": false,
+   "n": 60,
+   "flagged": 0,
+   "rate": 0.0,
+   "xor_textness_mean": 0.3693,
+   "xor_textness_min": 0.3096,
+   "xor_textness_max": 0.4333
+  }
+ ]
+}

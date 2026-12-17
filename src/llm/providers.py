@@ -34,7 +34,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 LOG_DIR = os.path.join(ROOT, "output", "v2", "llm_logs")
 
 # fixed budget, identical for every model of an experiment
-DEFAULT_MAX_TOKENS = 1024
+DEFAULT_MAX_TOKENS = 4096  # space-less upper-case Turkish costs ~1 token per 1-2 letters
 DEFAULT_TIMEOUT = 60
 OLLAMA_URL = os.environ.get("OLLAMA_URL", "http://127.0.0.1:11434")
 
@@ -63,8 +63,24 @@ class Budget:
     """Spending cap in USD across all calls of the process (API providers)."""
 
     def __init__(self, cap_usd: float = 20.0):
-        self.cap, self.spent, self.calls = cap_usd, 0.0, 0
+        self.cap, self.spent, self.calls = cap_usd, self.logged_spend(), 0
         self.lock = threading.Lock()
+
+    @staticmethod
+    def logged_spend() -> float:
+        """Spend already recorded in every experiment log, so the cap holds across runs."""
+        total = 0.0
+        if os.path.isdir(LOG_DIR):
+            for root, _, files in os.walk(LOG_DIR):
+                for fn in files:
+                    if fn.endswith(".jsonl"):
+                        with open(os.path.join(root, fn), encoding="utf-8") as f:
+                            for line in f:
+                                try:
+                                    total += float(json.loads(line).get("cost_usd") or 0)
+                                except ValueError:
+                                    pass
+        return total
 
     def add(self, usd: float):
         with self.lock:

@@ -1,0 +1,7 @@
+true,text,compressed,encoding,aes_ecb,block_random,stream_random
+text,150,0,0,0,0,0
+compressed,0,138,0,1,5,6
+encoding,0,0,150,0,0,0
+aes_ecb,0,0,0,110,40,0
+block_random,0,1,0,46,103,0
+stream_random,0,3,0,3,3,141

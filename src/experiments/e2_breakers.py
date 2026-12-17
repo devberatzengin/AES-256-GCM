@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import argparse
 import itertools
+import json
 import os
 import random
 import sys
@@ -124,6 +125,8 @@ def main():
     ap.add_argument("--arms", default=",".join(ARMS))
     ap.add_argument("--tune", action="store_true")
     ap.add_argument("--workers", type=int, default=None)
+    ap.add_argument("--cells-json", default="", help='{"variant": [lengths], ...} instead of CELLS')
+    ap.add_argument("--out-tag", default="", help="write to output/v2/e5/<tag>/ (used by E5)")
     args = ap.parse_args()
     if args.tune:
         tune(args.alphabet, max(5, args.n // 2), args.seed + 1)
@@ -131,18 +134,22 @@ def main():
     arms = [x for x in args.arms.split(",") if x]
     if args.alphabet != "TR26":
         arms = [x for x in arms if x != "legacy3"]
-    tasks = make_tasks("test", args.alphabet, args.n, args.seed)
+    cells = json.loads(args.cells_json) if args.cells_json else CELLS
+    tasks = make_tasks("test", args.alphabet, args.n, args.seed, cells)
     jobs = [(t, arm, None, None) for t in tasks for arm in arms]
     # heaviest first for better load balance
     jobs.sort(key=lambda j: -(j[0]["length"] * (5 if j[0]["type"] in ("playfair", "substitution") else 1)))
     t0 = time.time()
     rows = C.pmap(run_one, jobs, workers=args.workers, chunksize=2)
     suffix = "" if args.alphabet == "TR26" else f"_{args.alphabet}"
-    C.write_csv(C.out("e2", f"samples{suffix}.csv"), rows)
+    folder = ("e5", args.out_tag) if args.out_tag else ("e2",)
+    if args.out_tag:
+        suffix = ""
+    C.write_csv(C.out(*folder, f"samples{suffix}.csv"), rows)
     summ = C.summarise(rows, ["alphabet", "variant", "length", "arm"])
     summ.sort(key=lambda s: (s["variant"], s["length"], arms.index(s["arm"])))
-    C.write_csv(C.out("e2", f"summary{suffix}.csv"), summ)
-    if args.alphabet == "TR26":
+    C.write_csv(C.out(*folder, f"summary{suffix}.csv"), summ)
+    if args.alphabet == "TR26" and not args.out_tag and not args.cells_json:
         C.write_json(C.out("e2", "frontier.json"), frontier(summ))
     print(f"{len(rows)} runs in {time.time() - t0:.0f}s")
     for s in summ:

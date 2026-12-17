@@ -95,6 +95,34 @@ class _Encoded:
 
 MAXLEN = 512
 
+try:  # torch is optional (requirements-dl.txt); the CNN is defined at module level so it pickles
+    import torch
+    import torch.nn as nn
+
+    class _Net(nn.Module):
+        def __init__(self, m, n_classes):
+            super().__init__()
+            self.emb = nn.Embedding(m + 1, 32, padding_idx=0)
+            self.convs = nn.ModuleList([
+                nn.Conv1d(32, 96, 5, padding=2),
+                nn.Conv1d(96, 96, 5, padding=4, dilation=2),
+                nn.Conv1d(96, 96, 5, padding=8, dilation=4)])
+            self.act = nn.ReLU()
+            self.drop = nn.Dropout(0.2)
+            self.fc = nn.Linear(192 + 1, n_classes)
+
+        def forward(self, x, lengths):
+            mask = (x > 0).float().unsqueeze(1)
+            h = self.emb(x).transpose(1, 2)
+            for c in self.convs:
+                h = self.act(c(h)) * mask
+            mx = (h - (1 - mask) * 1e4).max(dim=2).values
+            mean = h.sum(dim=2) / mask.sum(dim=2).clamp(min=1)
+            z = torch.cat([mx, mean, (lengths.float() / MAXLEN).unsqueeze(1)], dim=1)
+            return self.fc(self.drop(z))
+except ImportError:  # pragma: no cover
+    _Net = None
+
 
 class CNNClassifier:
     """Embedding -> 3 dilated Conv1d blocks -> global max+mean pooling -> linear. Sees only the
@@ -104,32 +132,7 @@ class CNNClassifier:
         self.m, self.epochs, self.seed, self.batch, self.lr = m, epochs, seed, batch, lr
 
     def _net(self, n_classes):
-        import torch.nn as nn
-
-        class Net(nn.Module):
-            def __init__(s, m):
-                super().__init__()
-                s.emb = nn.Embedding(m + 1, 32, padding_idx=0)
-                s.convs = nn.ModuleList([
-                    nn.Conv1d(32, 96, 5, padding=2),
-                    nn.Conv1d(96, 96, 5, padding=4, dilation=2),
-                    nn.Conv1d(96, 96, 5, padding=8, dilation=4)])
-                s.act = nn.ReLU()
-                s.drop = nn.Dropout(0.2)
-                s.fc = nn.Linear(192 + 1, n_classes)
-
-            def forward(s, x, lengths):
-                import torch
-                mask = (x > 0).float().unsqueeze(1)
-                h = s.emb(x).transpose(1, 2)
-                for c in s.convs:
-                    h = s.act(c(h)) * mask
-                mx = (h - (1 - mask) * 1e4).max(dim=2).values
-                mean = h.sum(dim=2) / mask.sum(dim=2).clamp(min=1)
-                z = torch.cat([mx, mean, (lengths.float() / MAXLEN).unsqueeze(1)], dim=1)
-                return s.fc(s.drop(z))
-
-        return Net(self.m)
+        return _Net(self.m, n_classes)
 
     def _tensor(self, seqs):
         import torch

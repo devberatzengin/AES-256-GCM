@@ -61,7 +61,7 @@ class RepairConfig:
     rounds: int = 3
     threshold: float | None = None
     timeout: int = 60
-    max_tokens: int = 1024
+    max_tokens: int = 4096
     experiment: str = "adhoc"
     meta: dict = field(default_factory=dict)
 
