@@ -1,32 +1,32 @@
 [
  {
-  "variant": "substitution",
-  "length": 200,
-  "baseline_success": 0.5
- },
- {
-  "variant": "autokey",
-  "length": 50,
-  "baseline_success": 0.48
- },
- {
-  "variant": "beaufort",
-  "length": 50,
+  "variant": "playfair",
+  "length": 300,
   "baseline_success": 0.46
  },
  {
-  "variant": "vigenere_long",
-  "length": 120,
-  "baseline_success": 0.4
+  "variant": "substitution",
+  "length": 80,
+  "baseline_success": 0.44
  },
  {
   "variant": "substitution",
-  "length": 150,
-  "baseline_success": 0.38
+  "length": 100,
+  "baseline_success": 0.58
  },
  {
-  "variant": "vigenere_long",
-  "length": 200,
-  "baseline_success": 0.64
+  "variant": "vigenere",
+  "length": 30,
+  "baseline_success": 0.58
+ },
+ {
+  "variant": "beaufort",
+  "length": 30,
+  "baseline_success": 0.62
+ },
+ {
+  "variant": "autokey",
+  "length": 30,
+  "baseline_success": 0.7
  }
 ]
