@@ -104,7 +104,7 @@ def _column_decrypt(ctype, x, L, m):
     return lambda r, k: (np.arange(r, n, L), (base[r] + sign[r] * k) % m)
 
 
-def periodic_break(x, sc, ctype="vigenere", max_len=12, fixed_cols=None, crib=None, passes=2, pair_moves=True,
+def periodic_break(x, sc, ctype="vigenere", max_len=20, fixed_cols=None, crib=None, passes=2, pair_moves=True,
                    lengths=None):
     """Column-wise key search: chi-square start, then coordinate ascent on the LM score."""
     m, n = sc.a.m, len(x)
@@ -186,7 +186,7 @@ def _shortest_period(k: np.ndarray) -> np.ndarray:
     return k
 
 
-def periodic_crib_break(x, sc, ctype, crib, max_len=12, top=8):
+def periodic_crib_break(x, sc, ctype, crib, max_len=20, top=8):
     """Known-plaintext (crib) attack, crib position unknown: every placement p and period L implies
     key values for the columns the crib covers (must agree when the crib is longer than L); the
     other columns start from their unigram best. The `top` placements by LM score are completed by
@@ -412,7 +412,32 @@ def playfair_decrypt_fast(x: np.ndarray, square: np.ndarray) -> np.ndarray:
     return out
 
 
-def playfair_break(x, sc, crib=None, digraphs=None, restarts=10, steps=3000, start_T=1.5, seed=5):
+def _pf_move(sq, rnd):
+    """Neighbour of a 5x5 key square: mostly letter swaps, sometimes row / column swaps or a flip."""
+    new = sq.copy()
+    mv = rnd.random()
+    g = new.reshape(5, 5)
+    if mv < 0.90:
+        i, j = rnd.randrange(25), rnd.randrange(25)
+        new[i], new[j] = new[j], new[i]
+    elif mv < 0.94:
+        i, j = rnd.randrange(5), rnd.randrange(5)
+        g[[i, j]] = g[[j, i]]
+    elif mv < 0.98:
+        i, j = rnd.randrange(5), rnd.randrange(5)
+        g[:, [i, j]] = g[:, [j, i]]
+    elif mv < 0.99:
+        g[:] = g[::-1].copy()
+    else:
+        g[:] = g[:, ::-1].copy()
+    return g.ravel()
+
+
+def playfair_break(x, sc, crib=None, digraphs=None, restarts=6, steps=30000, start_T=None, seed=5):
+    """Simulated annealing over 5x5 squares (coarse-to-fine like the other breakers: the smooth
+    search model drives the walk, the full model picks among the restart winners). Temperature is
+    on the TOTAL log-probability scale and falls linearly; each restart after the first starts
+    from the best square so far, perturbed."""
     if sc.a.m != 26:
         raise ValueError("Playfair needs the 26-letter alphabet")
     x = np.asarray(x, dtype=np.int64)
@@ -421,49 +446,41 @@ def playfair_break(x, sc, crib=None, digraphs=None, restarts=10, steps=3000, sta
     n = len(x)
     rnd = random.Random(seed)
     cons = list((digraphs or {}).items())
+    f = _search_fn(sc)
+    T0 = start_T if start_T is not None else 0.012 * n  # tuned on calibration texts (0.006 / 0.012 / 0.08 x n)
 
     def score(sq):
         p = playfair_decrypt_fast(x, sq)
-        s = sc.fast(p)
+        s = f(p) * n
         if cons:
-            pos = np.full(26, -1, dtype=np.int64)
-            pos[sq] = np.arange(25)
             bad = sum(1 for (c, pl) in cons if not np.array_equal(
                 playfair_decrypt_fast(np.array(c), sq), np.array(pl)))
-            s -= 0.5 * bad
+            s -= 0.5 * n * bad / max(1, len(cons))
         return s, p
 
     finals = []
+    glob_best = None
     for r in range(restarts):
-        sq = _PF_IDX.copy()
-        rnd.shuffle(sq)
+        if glob_best is None or r % 2 == 0:
+            sq = _PF_IDX.copy()
+            rnd.shuffle(sq)
+        else:
+            sq = glob_best[2].copy()
+            for _ in range(6):
+                sq = _pf_move(sq, rnd)
         cur, p = score(sq)
         best = (cur, p, sq.copy())
-        T = start_T
-        decay = (0.005 / start_T) ** (1.0 / steps)
-        for _ in range(steps):
-            new = sq.copy()
-            mv = rnd.random()
-            if mv < 0.8:
-                i, j = rnd.randrange(25), rnd.randrange(25)
-                new[i], new[j] = new[j], new[i]
-            elif mv < 0.9:
-                g = new.reshape(5, 5)
-                i, j = rnd.randrange(5), rnd.randrange(5)
-                g[[i, j]] = g[[j, i]]
-                new = g.ravel()
-            else:
-                g = new.reshape(5, 5)
-                i, j = rnd.randrange(5), rnd.randrange(5)
-                g[:, [i, j]] = g[:, [j, i]]
-                new = g.ravel()
+        for t in range(steps):
+            T = T0 * (1 - t / steps) + 0.05
+            new = _pf_move(sq, rnd)
             s, p2 = score(new)
-            if s >= cur or rnd.random() < math.exp((s - cur) * n / T):
+            if s >= cur or rnd.random() < math.exp((s - cur) / T):
                 sq, cur = new, s
                 if s > best[0]:
                     best = (s, p2, new.copy())
-            T *= decay
-        finals.append((best[0], best[1], best[2], 0.0))
+        finals.append((best[0] / n, best[1], best[2], 0.0))
+        if glob_best is None or best[0] > glob_best[0]:
+            glob_best = best
     s, p, sq = _best_full(finals, sc, crib, top=restarts)
     return Solution("playfair", p, "".join(chr(65 + int(v)) for v in sq), s)
 

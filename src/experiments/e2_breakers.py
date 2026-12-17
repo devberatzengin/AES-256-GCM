@@ -127,6 +127,8 @@ def main():
     ap.add_argument("--workers", type=int, default=None)
     ap.add_argument("--cells-json", default="", help='{"variant": [lengths], ...} instead of CELLS')
     ap.add_argument("--out-tag", default="", help="write to output/v2/e5/<tag>/ (used by E5)")
+    ap.add_argument("--only", default="", help="re-run these variants of the full design (same samples and keys) "
+                                               "and merge them into the existing samples.csv")
     args = ap.parse_args()
     if args.tune:
         tune(args.alphabet, max(5, args.n // 2), args.seed + 1)
@@ -136,6 +138,9 @@ def main():
         arms = [x for x in arms if x != "legacy3"]
     cells = json.loads(args.cells_json) if args.cells_json else CELLS
     tasks = make_tasks("test", args.alphabet, args.n, args.seed, cells)
+    only = [v for v in args.only.split(",") if v]
+    if only:
+        tasks = [t for t in tasks if t["variant"] in only]
     jobs = [(t, arm, None, None) for t in tasks for arm in arms]
     # heaviest first for better load balance
     jobs.sort(key=lambda j: -(j[0]["length"] * (5 if j[0]["type"] in ("playfair", "substitution") else 1)))
@@ -145,10 +150,17 @@ def main():
     folder = ("e5", args.out_tag) if args.out_tag else ("e2",)
     if args.out_tag:
         suffix = ""
+    if only:
+        old = C.read_csv(C.out(*folder, f"samples{suffix}.csv"))
+        for r in old:
+            r["length"], r["i"], r["ok"] = int(r["length"]), int(r["i"]), r["ok"] == "True"
+            r["acc"], r["seconds"] = float(r["acc"]), float(r["seconds"])
+        rows = [r for r in old if r["variant"] not in only] + rows
     C.write_csv(C.out(*folder, f"samples{suffix}.csv"), rows)
     summ = C.summarise(rows, ["alphabet", "variant", "length", "arm"])
     summ.sort(key=lambda s: (s["variant"], s["length"], arms.index(s["arm"])))
     C.write_csv(C.out(*folder, f"summary{suffix}.csv"), summ)
+    arms = list(dict.fromkeys([*arms, *(r["arm"] for r in rows)]))
     if args.alphabet == "TR26" and not args.out_tag and not args.cells_json:
         C.write_json(C.out("e2", "frontier.json"), frontier(summ))
     print(f"{len(rows)} runs in {time.time() - t0:.0f}s")
