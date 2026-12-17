@@ -1,0 +1,7 @@
+# Optional: 1D-CNN classifier and SHAP explanations (E1). CPU wheels:
+#   pip install -r requirements-dl.txt --extra-index-url https://download.pytorch.org/whl/cpu
+-r requirements.txt
+torch==2.16.0
+shap==0.54.1
+# Optional: Claude API provider (the claude-code provider uses the installed CLI instead)
+anthropic

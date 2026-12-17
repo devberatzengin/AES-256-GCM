@@ -1,7 +1,13 @@
-cryptography
-matplotlib
-flask
-numpy
-scikit-learn==1.9.0
-bcrypt
-anthropic
+# Core (pinned to the versions the v2 results were produced with; Python 3.12)
+numpy==2.4.6
+scipy==1.17.1
+pandas==3.1.2
+scikit-learn==1.8.0
+xgboost==3.4.1
+lightgbm==4.7.0
+matplotlib==3.11.2
+Flask==3.1.1
+cryptography==51.0.1
+bcrypt==5.1.0
+requests==2.32.3
+pytest==9.2.0

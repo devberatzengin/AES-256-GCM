@@ -1,97 +1,106 @@
-# Türkçe Şifreli Metinlerde Otomatik Şifre Türü Tanıma ve Kırma
+# turkce-sifre-analizi
 
-Eline geçen bir veri parçasının ne olduğunu tanıyan ve mümkünse çözen üç katmanlı bir sistem:
+**Türkçe klasik şifre analizi ve doğrulanmış LLM onarımı.** Türkçe bir şifreli metnin hangi klasik
+şifreyle şifrelendiğini tanır, anahtarı bilmeden kırar. Kırıcının hatalı bıraktığı metni bir dil
+modeline (LLM) düzelttirir, ama düzeltmeyi **ancak tek bir anahtarla açıklanabiliyorsa** kabul eder.
+Yani LLM yalnız öneri getirir; kararı şifre verir.
 
-1. **Backend biçimi** (`formats.py`): Base64 / Base64URL, Base32, onaltılık (hex), JWT, URL kodlaması, Mors kodu, ROT47, bcrypt / MD5 / SHA-1 / SHA-256 özetleri. Kodlama ise anahtarsız geri açılır; özet tek yönlüdür.
-2. **Modern şifre:** SIF1 (AES-256-GCM + PBKDF2) paketinde anahtar kırılamaz; yalnızca zayıf parolalar için Türkçe sözlük saldırısı denenir.
-3. **Klasik şifre:** Türkçe metnin hangi klasik şifreyle (Sezar, Affine, Vigenère, yerine koyma, sütunlu yer değiştirme, Playfair) şifrelendiği makine öğrenmesiyle tanınır ve Türkçe trigram dil modeliyle anahtar bilinmeden çözülür. Tek alfabeli şifreler (Sezar, Affine, yerine koyma) istatistiksel olarak benzediğinden kırma aşamasında üçü de denenip dile en çok benzeyen, en basit çözüm seçilir. Çözümler boşluksuz çıktığından Türkçe kelimelere bölünür (`segment.py`).
+Sonuçlar ve yöntem: [`reports/v2_sonuclar.md`](reports/v2_sonuclar.md). Şekiller ve CSV'ler: `output/v2/`.
 
-Yazılım mühendisliği dersi proje konusu: **Şifreleme sistemleri** (konu 2).
+> **Repo adı hakkında.** Bu depo bir AES-256-GCM dosya şifreleme demosu olarak başladı (`…AES-256-GCM___Demo`).
+> Ana konu artık klasik şifre analizi. AES parçası iki yerde duruyor: "İkili veri analizi" modülü
+> (şifreleme kipi ve nonce tekrarı tespiti) ve web arayüzündeki dosya şifreleme demosu. GitHub'da
+> yeniden adlandırmak için: *Settings → General → Repository name →* `turkce-sifre-analizi`, sonra yerelde:
+> `git remote set-url origin https://github.com/<hesap>/turkce-sifre-analizi.git`
+
+## Ne yapıyor
+
+| Katman | İçerik |
+|---|---|
+| **Alfabe** | TR26 (ç→C, ğ→G… katlanmış) ve TR29 (gerçek Türk alfabesi). Bütün şifreler ve modeller iki alfabede de çalışır (Playfair yalnız TR26'da, çünkü 5×5 tablo ister). |
+| **Şifreler** | Sezar, Affine, Vigenère, Beaufort, Autokey, yerine koyma, sütunlu yer değiştirme, Playfair |
+| **Derlem** | 384 açık lisanslı belge, ~805 bin harf (Vikipedi, Vikihaber, Vikikaynak; CC BY-SA / kamu malı). Belge düzeyinde eğitim / kalibrasyon / test bölmesi, ayrıca alan dışı (OOD) küme. Test pencereleri birbiriyle örtüşmez. |
+| **Dil modeli** | Kneser-Ney yumuşatmalı 3/4/5-gram karakter modelleri, sözlük kapsaması, Türkçe biçimbilim (ünlü uyumu, ekler, hece yapısı) |
+| **Kırıcı** | Kaba-ince arama: yumuşatılmış trigramla tavlama / tepe tırmanma, 5-gram + sözlük + biçimbilimle inceltme. Crib (bilinen kelime) desteği. |
+| **Tür sınıflandırıcı** | Rastgele orman, XGBoost, LightGBM, 1D-CNN. Belge gruplu çapraz doğrulama (GroupKFold), SHAP, permütasyon önemi, özellik grubu ablasyonu. |
+| **Onarım döngüsü** | Düz / güven-işaretlemeli prompt, top-k aday. Her tür için "onarım → anahtar" uydurma ve tutarlılık T. Kalibre edilmiş eşik. Seçim ölçütü: T × dil güveni. |
+| **LLM'ler** | Yerel: Qwen2.5-3B, Gemma2-2B (Ollama, sıcaklık 0). API: Gemini Flash / Pro. Claude (CLI ya da API) isteğe bağlı. Her çağrı JSONL'e yazılır ve tekrar koşuda bu kayıttan yeniden kullanılır; harcama tavanı var. |
+| **İkili veri analizi** | Düz metin / sıkıştırılmış / kodlama / özet / AES-ECB (blok tekrarı) / CBC / CTR-GCM ayrımı, GCM nonce tekrarı uyarısı ve crib sürükleme. AES'in kendisi kırılmaz; bunun nedeni [rapordadır](reports/v2_sonuclar.md). |
+| **Web** | Açıklanabilir analiz paneli (olasılık çubukları, harf başına güven, tur tur fark, T ve eşik, kabul/ret gerekçesi) ve ikili veri sekmesi. Önceki çöz / şifrele sekmeleri de korunuyor. |
 
 ## Kurulum
+
 ```
 pip install -r requirements.txt
+pip install -r requirements-dl.txt --extra-index-url https://download.pytorch.org/whl/cpu   # isteğe bağlı: 1D-CNN, SHAP
 ```
 
-## Klasör yapısı
+Yerel LLM'ler için [Ollama](https://ollama.com) kurup modelleri çekin:
+
 ```
-src/         tüm Python modülleri + data/ (derlem, parola listesi, sınıflandırıcı) + templates/
-tests/       birim testler
-output/      üretilen CSV/PNG raporları
-presentation/ sunum dosyası (.pptx)
-run.py       kök başlatıcı (web arayüzünü açar)
+ollama pull qwen2.5:3b
+ollama pull gemma2:2b
+```
+
+Gemini için `GEMINI_API_KEY` ortam değişkenini tanımlayın. Windows'ta kullanıcı ortamındaki
+(`setx`) değer de okunur. Harcama tavanı `LLM_BUDGET_USD` ile ayarlanır (varsayılan 20).
+
+Docker ile:
+
+```
+docker build -t turkce-sifre-analizi .
+docker run -p 5000:5000 turkce-sifre-analizi
 ```
 
 ## Kullanım
-Komutlar proje kökünden çalıştırılır:
-```
-python run.py                              # web arayüzü: http://127.0.0.1:5000
-python -m pytest tests/                    # birim testler (31)
 
-python src/encrypt.py encrypt rapor.pdf    # rapor.pdf.enc üretir
-python src/secret_scanner.py <klasör>      # sır tarayıcı
-python src/hashes.py <hash>                # hash türü tanı + sözlükle kır
-python src/layers.py "<metin>"             # çok katmanlı (Base64→hex→Sezar) çöz
-python src/scan.py <klasör> --csv rapor.csv # toplu şifre tarama
-python src/benchmark.py                    # output/results.csv + comparison.png
-python src/evaluation.py                   # output/eval_*.csv
-python src/experiment2.py                  # tür tanıma + kırma deneyi (~5 dk) → output/
+```
+python run.py                                   # web arayüzü: http://127.0.0.1:5000
+python -m pytest                                # testler (ağ/LLM gerektirenler: -m network)
+python scripts/reproduce.py --quick             # bütün deney hattının kısa duman koşusu → output/v2_quick/
+python scripts/reproduce.py --full --stage e2   # tek bir deney, makaledeki n ile
 ```
 
-## Web arayüzü
-`python run.py` çalıştırıp tarayıcıda `http://127.0.0.1:5000` adresini aç. Sekmeler:
-- **Otomatik kırıcı:** metnin türünü tanır ve kırar; güven skoru, "en olası 3 çözüm" (N-en iyi).
-- **Sır tarayıcı:** yapıştırılan metinde sızmış anahtar/parola/hash bulur (maskeli).
-- **Hash kır:** özet türünü tanır, Türkçe sözlükle kırar.
-- **Anahtar uzunluğu:** Vigenère için Kasiski + Friedman + sütun IoC.
-- **Çok katmanlı:** üst üste kodlanmış metni katman katman çözer.
-- **Bütünlük demosu:** şifreli paketin baytlarını bozup çözmeyi dene (salt/nonce/veri/etiket renkli).
-- **Dosya şifrele / çöz:** dosya yükle, `.enc` indir / çöz.
-- **Klasik şifreler:** Sezar/Vigenère ile şifrele, anahtarsız kır.
-- **Birim testler:** `tests/test_all.py` testlerini çalıştırır.
-- **Benchmark:** hız/anahtar uzayı/kırılabilirlik tablosu + grafik.
+| Deney | Betik | Soru |
+|---|---|---|
+| E0 | `e0_corpus.py` | Derlem istatistikleri, sızıntı denetimi, dil modeli çapraz entropisi |
+| E1 | `e1_classifier.py` | RF / XGB / LGBM / 1D-CNN tür tanıma; SHAP, permütasyon, ablasyon |
+| E2 | `e2_breakers.py` | Kırıcı ablasyonu: eski trigram → 5-gram + sözlük + biçimbilim; "zor sınır" hücreleri |
+| E3 | `e3_llm.py` | LLM tek başına vs güçlü kırıcı vs kırıcı + LLM (düz / işaretlemeli / top-k), birkaç model, McNemar |
+| E4 | `e4_threshold.py` | Gerçek halüsinasyonlarla T eşiği kalibrasyonu (ROC / PR) |
+| E5 | `e5_alphabet.py` | 26 vs 29 harf: teklik uzaklığı, IoC, entropi, kırıcı ve LLM başarısı |
+| E6 | `e6_robustness.py` | %1 / 3 / 5 gürültü, alan dışı metin, crib |
+| E7 | `e7_binary.py` | İkili veri sınıflandırıcı, ECB tespiti, nonce tekrarı |
 
-Sunucu yalnızca bu bilgisayardan erişilebilir (127.0.0.1); yüklenen dosyalar saklanmaz.
+## Klasör yapısı
 
-## Dosyalar
-| Dosya | Görev |
-|---|---|
-| `encrypt.py` | AES-256-GCM + PBKDF2 ile dosya şifreleme/çözme (komut satırı) |
-| `classic.py` | Sezar, Vigenère, yerine koyma, yer değiştirme, affine, Playfair; Sezar'ı frekans analiziyle (İngilizce/Türkçe), Vigenère'i indeks-of-coincidence + frekans analiziyle kırma |
-| `benchmark.py` | Hız (AES-GCM ve PBKDF2 ayrı ölçülür), anahtar uzayı (parola entropisi dahil) ve kırılabilirlik karşılaştırması |
-| `formats.py` | Backend veri biçimi tanıma: Base64, hex, JWT, URL kodu, bcrypt/MD5/SHA özetleri |
-| `breaker.py` | Üç katmanlı otomatik kırıcı: biçim + modern (AES) + klasik (7 sınıf) tanıma/kırma; güven skoru + reddetme, N-en iyi çözüm, Kasiski/Friedman |
-| `language_model.py` | Türkçe trigram dil modeli (derlemin son 7 paragrafı yalnızca test) |
-| `segment.py` | Çözülmüş boşluksuz metni Türkçe kelimelere bölme (Viterbi) |
-| `evaluation.py` | Çapraz doğrulama, karışıklık matrisi, temel yöntemle karşılaştırma, özellik önemleri |
-| `scan.py` | Komut satırı toplu tarama aracı (klasör/dosya → JSON/CSV rapor) |
-| `data/` | Türkçe derlem, örnek zayıf parola listesi, eğitilmiş sınıflandırıcı |
-| `experiment2.py` | Deney: tür tanıma doğruluğu ve kırma başarısı × metin uzunluğu |
-| `web.py`, `templates/index.html` | Web arayüzü (Flask): 10 sekme, tarayıcıdan |
-| `hashes.py` | Hash türü tanıma (MD5/SHA/bcrypt) + Türkçe sözlükle kırma |
-| `secret_scanner.py` | Sır tarayıcı: dosya/klasörde sızmış kimlik bilgisi (maskeli) |
-| `layers.py` | Çok katmanlı (özyinelemeli) kod/şifre çözme |
-| `tests/test_all.py` | 31 birim test (şifreler, kırma, güven/reddetme, N-en iyi, biçim, sır, hash, katman, Kasiski) |
+```
+src/
+  alphabet.py ciphers.py classic.py     alfabe ve şifreler
+  corpus/                               derlem indirme, bölme, örtüşmesiz örnekleyici
+  ngram.py lexicon.py morphology.py scoring.py   dil modeli ve puanlama
+  solver.py                             kırıcılar
+  classifiers/                          özellikler ve modeller
+  llm/providers.py                      LLM arayüzü, günlük, bütçe
+  repair/                               anahtar uydurma, güven, promptlar, döngü
+  binary/analyzer.py                    ikili veri / şifreleme kipi analizi
+  experiments/                          E0–E7, ortak araçlar, çizimler
+  panel.py web.py templates/            web arayüzü
+  breaker.py language_model.py …        v1 modülleri (web'in eski sekmeleri ve eski testler için)
+scripts/reproduce.py                    tek komutluk deney hattı
+tests/                                  test_all.py (v1), test_v2.py
+output/v2/                              deney çıktıları (CSV, PNG); llm_logs/ git dışında
+reports/v2_sonuclar.md                  sonuç raporu
+```
 
-## Tasarım kararları
-- **AES-256-GCM:** hem gizlilik hem bütünlük sağlar (AEAD). Dosyada tek bit değişirse çözme reddedilir.
-- **PBKDF2-HMAC-SHA256, 600.000 iterasyon:** zayıf paroladan güçlü anahtar türetir, kaba kuvvet saldırısını yavaşlatır.
-- **Rastgele salt (16 bayt) ve nonce (12 bayt):** aynı dosya aynı parolayla iki kez şifrelense de çıktı farklıdır.
-- Dosya biçimi: `SIF1 | salt | nonce | şifreli veri + etiket`
+## Derlem lisansı
 
-## Sunum iskeleti (8 slayt)
-1. Başlık ve amaç
-2. Şifreleme neden gerekli? Klasik vs modern ayrımı
-3. Klasik şifreler: Sezar, Vigenère (çalışma mantığı)
-4. Klasik şifrelerin kırılması: frekans analizi (demo: Sezar ve Vigenère anahtarı otomatik bulunur, Türkçe metinde de)
-5. Modern yaklaşım: AES-256-GCM, PBKDF2, salt/nonce
-6. Uygulama mimarisi ve dosya biçimi
-7. Sonuçlar: `output/comparison.png` (hız: AES-GCM'in kendisi hızlı, yavaş olan kasıtlı PBKDF2; anahtar uzayı: gerçek sınır parola entropisi), canlı demo (şifrele, yanlış parola, bozulmuş dosya)
-8. Sonuç ve olası geliştirmeler (RSA ile hibrit şifreleme, Argon2, GUI)
-
-## Sonuçları yorumlarken
-- **Hız:** AES-256-GCM şifrelemenin kendisi saf Python'daki Sezar/Vigenère'den çok daha hızlıdır (donanım hızlandırması). Ölçülen ~0,1 sn PBKDF2 anahtar türetmesinden gelir, metin boyutundan bağımsızdır ve parola tahminini pahalı yapmak için bilinçli olarak yavaştır.
-- **Anahtar uzayı:** AES anahtarı 256 bittir ama paroladan türetildiği için gerçek güvenlik parolanın entropisiyle sınırlıdır (8 küçük harf ≈ 38 bit, 12 karakter karışık ≈ 79 bit). PBKDF2 her denemeyi yavaşlatarak bu açığı kısmen kapatır.
+`src/data/corpus/corpus.jsonl` içindeki metinler Wikimedia projelerinden alındı. Her belgenin kaynağı,
+URL'si ve lisansı kaydında yazılı: Vikipedi ve Vikihaber için CC BY-SA, Vikikaynak'taki eski metinler
+için kamu malı. Derlem yeniden üretilebilir: `python src/corpus/build_corpus.py`.
 
 ## Sınırlar
-Eğitim amaçlı bir projedir. Tüm dosyayı belleğe okur, büyük dosyalar (GB) için parçalı şifreleme gerekir. Klasik şifreler yalnızca A-Z harflerle çalışır.
+
+Eğitim ve araştırma amaçlıdır. Klasik şifreler 20. yüzyıl ortasından beri güvenli sayılmaz.
+Modern şifreleme (AES) için yalnız kip ve kullanım hataları (ECB, nonce tekrarı, zayıf parola)
+gösterilir. Anahtarın kendisini bulmak hedeflenmez.

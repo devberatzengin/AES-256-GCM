@@ -1,0 +1,23 @@
+name: CI
+on:
+  push:
+  pull_request:
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - name: Unit tests (no network, no slow)
+        run: python -m pytest -m "not network and not slow"
+        env:
+          PYTHONIOENCODING: utf-8
+      - name: Smoke run of the experiment pipeline
+        run: python scripts/reproduce.py --quick --stage e0,e2,e7
+        env:
+          PYTHONIOENCODING: utf-8

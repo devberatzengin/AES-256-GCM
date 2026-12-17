@@ -12,7 +12,7 @@ SRC = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if SRC not in sys.path:
     sys.path.insert(0, SRC)
 ROOT = os.path.dirname(SRC)
-OUT = os.path.join(ROOT, "output", "v2")
+OUT = os.environ.get("V2_OUTPUT") or os.path.join(ROOT, "output", "v2")  # reproduce.py --quick redirects it
 SUCCESS = 0.90  # a sample is "solved" when at least 90% of its letters are correct
 QUICK = os.environ.get("REPRO_QUICK") == "1"
 

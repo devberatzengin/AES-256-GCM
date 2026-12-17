@@ -1,4 +1,4 @@
-"""Starts the project from the root: adds src/ to the path and opens the web interface.
+"""Starts turkce-sifre-analizi from the root: adds src/ to the path and opens the web interface.
 
 Usage:
     python run.py      ->  http://127.0.0.1:5000

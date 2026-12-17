@@ -191,7 +191,7 @@ def available_models() -> list[dict]:
     import shutil
     import urllib.request
     try:
-        urllib.request.urlopen("http://localhost:11434/api/tags", timeout=0.5)
+        urllib.request.urlopen(providers.OLLAMA_URL + "/api/tags", timeout=0.5)
         out += [{"id": "ollama:qwen2.5:3b", "name": "Yerel: Qwen2.5 3B (Ollama)"},
                 {"id": "ollama:gemma2:2b", "name": "Yerel: Gemma2 2B (Ollama)"}]
     except Exception:

@@ -7,3 +7,7 @@ __pycache__/
 src/data/cache/
 output/v2/llm_logs/
 .pytest_cache/
+src/data/models/
+.claude/
+presentation/~$*
+output/v2_quick/

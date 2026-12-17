@@ -1,0 +1,11 @@
+.git
+.idea
+.claude
+**/__pycache__
+.pytest_cache
+src/data/cache
+src/data/models
+output/v2/llm_logs
+paper
+presentation
+research_notes

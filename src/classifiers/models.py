@@ -17,7 +17,7 @@ import ciphers
 from classifiers import features as F
 
 FOLDER = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-MODEL_DIR = os.path.join(FOLDER, "data", "models")
+MODEL_DIR = os.environ.get("V2_MODELS") or os.path.join(FOLDER, "data", "models")
 MODELS = ("rf", "xgb", "lgbm", "cnn")
 
 

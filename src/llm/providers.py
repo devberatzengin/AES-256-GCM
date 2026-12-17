@@ -31,7 +31,7 @@ from dataclasses import asdict, dataclass
 import requests
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-LOG_DIR = os.path.join(ROOT, "output", "v2", "llm_logs")
+LOG_DIR = os.path.join(os.environ.get("V2_OUTPUT") or os.path.join(ROOT, "output", "v2"), "llm_logs")
 
 # fixed budget, identical for every model of an experiment
 DEFAULT_MAX_TOKENS = 4096  # space-less upper-case Turkish costs ~1 token per 1-2 letters
@@ -281,6 +281,18 @@ def _openai(prompt, name, params):
     u = j.get("usage", {})
     return LLMResult(ch["message"]["content"].strip(), "truncated" if ch.get("finish_reason") == "length" else "ok",
                      name, input_tokens=u.get("prompt_tokens", 0), output_tokens=u.get("completion_tokens", 0))
+
+
+def _oracle(prompt: str) -> str:
+    """Smoke-test model (reproduce.py --quick): echoes the longest upper-case letter run of the
+    prompt, i.e. the breaker's own text - a 'no change' answer that exercises the whole loop."""
+    import re
+    runs = re.findall(r"[A-ZÇĞİÖŞÜ]{8,}", prompt)
+    return max(runs, key=len) if runs else ""
+
+
+if os.environ.get("LLM_QUICK_FAKE"):
+    _FAKES.setdefault("oracle", _oracle)
 
 
 def _fake(prompt, name, params):
