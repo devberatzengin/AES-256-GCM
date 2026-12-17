@@ -1,0 +1,201 @@
+type,length,i,crib,acc,ok
+vigenere,30,0,yok,1.0,True
+vigenere,30,0,7 harf,1.0,True
+vigenere,30,1,yok,0.0333,False
+vigenere,30,1,7 harf,1.0,True
+vigenere,30,2,yok,1.0,True
+vigenere,30,2,7 harf,1.0,True
+vigenere,30,3,yok,1.0,True
+vigenere,30,3,7 harf,1.0,True
+vigenere,30,4,yok,1.0,True
+vigenere,30,4,7 harf,1.0,True
+vigenere,30,5,yok,0.1,False
+vigenere,30,5,7 harf,1.0,True
+vigenere,30,6,yok,1.0,True
+vigenere,30,6,7 harf,1.0,True
+vigenere,30,7,yok,1.0,True
+vigenere,30,7,7 harf,1.0,True
+vigenere,30,8,yok,1.0,True
+vigenere,30,8,7 harf,1.0,True
+vigenere,30,9,yok,0.1,False
+vigenere,30,9,7 harf,1.0,True
+vigenere,30,10,yok,0.8667,False
+vigenere,30,10,7 harf,0.8667,False
+vigenere,30,11,yok,1.0,True
+vigenere,30,11,7 harf,1.0,True
+vigenere,30,12,yok,1.0,True
+vigenere,30,12,7 harf,1.0,True
+vigenere,30,13,yok,0.0667,False
+vigenere,30,13,7 harf,1.0,True
+vigenere,30,14,yok,1.0,True
+vigenere,30,14,7 harf,1.0,True
+vigenere,30,15,yok,1.0,True
+vigenere,30,15,7 harf,1.0,True
+vigenere,30,16,yok,1.0,True
+vigenere,30,16,7 harf,1.0,True
+vigenere,30,17,yok,1.0,True
+vigenere,30,17,7 harf,1.0,True
+vigenere,30,18,yok,0.0667,False
+vigenere,30,18,7 harf,1.0,True
+vigenere,30,19,yok,0.1,False
+vigenere,30,19,7 harf,1.0,True
+vigenere,50,0,yok,1.0,True
+vigenere,50,0,7 harf,1.0,True
+vigenere,50,1,yok,1.0,True
+vigenere,50,1,7 harf,1.0,True
+vigenere,50,2,yok,1.0,True
+vigenere,50,2,7 harf,1.0,True
+vigenere,50,3,yok,1.0,True
+vigenere,50,3,7 harf,1.0,True
+vigenere,50,4,yok,1.0,True
+vigenere,50,4,7 harf,1.0,True
+vigenere,50,5,yok,1.0,True
+vigenere,50,5,7 harf,1.0,True
+vigenere,50,6,yok,1.0,True
+vigenere,50,6,7 harf,1.0,True
+vigenere,50,7,yok,1.0,True
+vigenere,50,7,7 harf,1.0,True
+vigenere,50,8,yok,1.0,True
+vigenere,50,8,7 harf,1.0,True
+vigenere,50,9,yok,1.0,True
+vigenere,50,9,7 harf,1.0,True
+vigenere,50,10,yok,1.0,True
+vigenere,50,10,7 harf,1.0,True
+vigenere,50,11,yok,1.0,True
+vigenere,50,11,7 harf,1.0,True
+vigenere,50,12,yok,1.0,True
+vigenere,50,12,7 harf,1.0,True
+vigenere,50,13,yok,1.0,True
+vigenere,50,13,7 harf,1.0,True
+vigenere,50,14,yok,1.0,True
+vigenere,50,14,7 harf,1.0,True
+vigenere,50,15,yok,1.0,True
+vigenere,50,15,7 harf,1.0,True
+vigenere,50,16,yok,1.0,True
+vigenere,50,16,7 harf,1.0,True
+vigenere,50,17,yok,1.0,True
+vigenere,50,17,7 harf,1.0,True
+vigenere,50,18,yok,1.0,True
+vigenere,50,18,7 harf,1.0,True
+vigenere,50,19,yok,1.0,True
+vigenere,50,19,7 harf,1.0,True
+autokey,40,0,yok,1.0,True
+autokey,40,0,7 harf,1.0,True
+autokey,40,1,yok,1.0,True
+autokey,40,1,7 harf,1.0,True
+autokey,40,2,yok,1.0,True
+autokey,40,2,7 harf,1.0,True
+autokey,40,3,yok,1.0,True
+autokey,40,3,7 harf,1.0,True
+autokey,40,4,yok,1.0,True
+autokey,40,4,7 harf,1.0,True
+autokey,40,5,yok,1.0,True
+autokey,40,5,7 harf,1.0,True
+autokey,40,6,yok,1.0,True
+autokey,40,6,7 harf,1.0,True
+autokey,40,7,yok,1.0,True
+autokey,40,7,7 harf,1.0,True
+autokey,40,8,yok,1.0,True
+autokey,40,8,7 harf,1.0,True
+autokey,40,9,yok,1.0,True
+autokey,40,9,7 harf,1.0,True
+autokey,40,10,yok,1.0,True
+autokey,40,10,7 harf,1.0,True
+autokey,40,11,yok,1.0,True
+autokey,40,11,7 harf,1.0,True
+autokey,40,12,yok,1.0,True
+autokey,40,12,7 harf,1.0,True
+autokey,40,13,yok,1.0,True
+autokey,40,13,7 harf,1.0,True
+autokey,40,14,yok,1.0,True
+autokey,40,14,7 harf,1.0,True
+autokey,40,15,yok,1.0,True
+autokey,40,15,7 harf,1.0,True
+autokey,40,16,yok,1.0,True
+autokey,40,16,7 harf,1.0,True
+autokey,40,17,yok,1.0,True
+autokey,40,17,7 harf,1.0,True
+autokey,40,18,yok,1.0,True
+autokey,40,18,7 harf,1.0,True
+autokey,40,19,yok,1.0,True
+autokey,40,19,7 harf,1.0,True
+substitution,80,0,yok,1.0,True
+substitution,80,0,7 harf,1.0,True
+substitution,80,1,yok,0.1875,False
+substitution,80,1,7 harf,0.075,False
+substitution,80,2,yok,0.4625,False
+substitution,80,2,7 harf,0.1875,False
+substitution,80,3,yok,0.15,False
+substitution,80,3,7 harf,0.9125,True
+substitution,80,4,yok,0.9,True
+substitution,80,4,7 harf,0.0,False
+substitution,80,5,yok,0.9875,True
+substitution,80,5,7 harf,0.9875,True
+substitution,80,6,yok,0.9625,True
+substitution,80,6,7 harf,0.9625,True
+substitution,80,7,yok,0.9375,True
+substitution,80,7,7 harf,1.0,True
+substitution,80,8,yok,0.575,False
+substitution,80,8,7 harf,0.7375,False
+substitution,80,9,yok,1.0,True
+substitution,80,9,7 harf,0.1875,False
+substitution,80,10,yok,0.425,False
+substitution,80,10,7 harf,0.0625,False
+substitution,80,11,yok,0.3125,False
+substitution,80,11,7 harf,0.95,True
+substitution,80,12,yok,1.0,True
+substitution,80,12,7 harf,1.0,True
+substitution,80,13,yok,0.15,False
+substitution,80,13,7 harf,0.9875,True
+substitution,80,14,yok,0.075,False
+substitution,80,14,7 harf,0.0,False
+substitution,80,15,yok,0.7625,False
+substitution,80,15,7 harf,0.0875,False
+substitution,80,16,yok,0.975,True
+substitution,80,16,7 harf,0.975,True
+substitution,80,17,yok,0.2375,False
+substitution,80,17,7 harf,0.95,True
+substitution,80,18,yok,0.625,False
+substitution,80,18,7 harf,1.0,True
+substitution,80,19,yok,0.975,True
+substitution,80,19,7 harf,0.975,True
+substitution,100,0,yok,0.89,False
+substitution,100,0,7 harf,1.0,True
+substitution,100,1,yok,1.0,True
+substitution,100,1,7 harf,0.96,True
+substitution,100,2,yok,0.15,False
+substitution,100,2,7 harf,0.08,False
+substitution,100,3,yok,0.38,False
+substitution,100,3,7 harf,0.05,False
+substitution,100,4,yok,0.12,False
+substitution,100,4,7 harf,0.0,False
+substitution,100,5,yok,0.96,True
+substitution,100,5,7 harf,1.0,True
+substitution,100,6,yok,0.93,True
+substitution,100,6,7 harf,0.15,False
+substitution,100,7,yok,0.0,False
+substitution,100,7,7 harf,1.0,True
+substitution,100,8,yok,1.0,True
+substitution,100,8,7 harf,1.0,True
+substitution,100,9,yok,0.33,False
+substitution,100,9,7 harf,0.12,False
+substitution,100,10,yok,0.36,False
+substitution,100,10,7 harf,0.71,False
+substitution,100,11,yok,1.0,True
+substitution,100,11,7 harf,1.0,True
+substitution,100,12,yok,0.71,False
+substitution,100,12,7 harf,1.0,True
+substitution,100,13,yok,1.0,True
+substitution,100,13,7 harf,1.0,True
+substitution,100,14,yok,1.0,True
+substitution,100,14,7 harf,1.0,True
+substitution,100,15,yok,0.86,False
+substitution,100,15,7 harf,0.9,True
+substitution,100,16,yok,1.0,True
+substitution,100,16,7 harf,0.22,False
+substitution,100,17,yok,1.0,True
+substitution,100,17,7 harf,1.0,True
+substitution,100,18,yok,0.63,False
+substitution,100,18,7 harf,0.99,True
+substitution,100,19,yok,0.55,False
+substitution,100,19,7 harf,0.34,False

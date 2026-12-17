@@ -1,0 +1,11 @@
+type,length,crib,n,success,ci_low,ci_high,mean_acc
+vigenere,30,yok,20,0.65,0.4329,0.8188,0.7167
+vigenere,30,7 harf,20,0.95,0.7639,0.9911,0.9933
+vigenere,50,yok,20,1.0,0.8389,1.0,1.0
+vigenere,50,7 harf,20,1.0,0.8389,1.0,1.0
+autokey,40,yok,20,1.0,0.8389,1.0,1.0
+autokey,40,7 harf,20,1.0,0.8389,1.0,1.0
+substitution,80,yok,20,0.45,0.2582,0.6579,0.635
+substitution,80,7 harf,20,0.6,0.3866,0.7812,0.6519
+substitution,100,yok,20,0.45,0.2582,0.6579,0.6935
+substitution,100,7 harf,20,0.6,0.3866,0.7812,0.676

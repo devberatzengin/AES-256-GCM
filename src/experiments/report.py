@@ -60,10 +60,30 @@ def section_e1(md):
             md.append(f"### E1 · {title}\n\n" + table(rows, list(rows[0])))
 
 
+def e2_figures(rows):
+    from experiments import plots
+    arms = ["legacy3", "kn3", "kn5", "kn5+dict+morph"]
+    names = {"legacy3": "v1 trigram", "kn3": "KN 3-gram", "kn5": "KN 5-gram", "kn5+dict+morph": "5-gram + sözlük + biçimbilim"}
+    plots.assign([names[a] for a in arms])
+    for v in ("substitution", "vigenere", "playfair", "autokey"):
+        Ls = sorted({int(r["length"]) for r in rows if r["variant"] == v})
+        if not Ls:
+            continue
+        series, bands = {}, {}
+        for arm in arms:
+            rr = [next((x for x in rows if x["variant"] == v and int(x["length"]) == L and x["arm"] == arm), None) for L in Ls]
+            if all(rr):
+                series[names[arm]] = [float(x["success"]) for x in rr]
+                bands[names[arm]] = ([float(x["ci_low"]) for x in rr], [float(x["ci_high"]) for x in rr])
+        plots.lines(C.out("e2", f"success_{v}.png"), Ls, series, f"Kırıcı başarısı — {v}", "metin uzunluğu (harf)",
+                    "başarı oranı (≥%90 doğru harf)", bands=bands, direct_labels=False)
+
+
 def section_e2(md):
     rows = read("e2", "summary.csv")
     if not rows:
         return
+    e2_figures(rows)
     arms = list(dict.fromkeys(r["arm"] for r in rows))
     cells = list(dict.fromkeys((r["variant"], r["length"]) for r in rows))
     out = []
