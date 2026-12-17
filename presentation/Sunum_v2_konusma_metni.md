@@ -1,6 +1,6 @@
 # Sunum konuşma metni (v2)
 
-Toplam süre: yaklaşık 12–14 dakika, canlı gösterim dahil. Önerilen bölüşüm her bölümün başında yazıyor; istediğiniz gibi değiştirebilirsiniz.
+Toplam süre: yaklaşık 10–12 dakika, canlı gösterim dahil. Önerilen bölüşüm her bölümün başında yazıyor; istediğiniz gibi değiştirebilirsiniz.
 
 Terim: Sunumda "çözücü" diyoruz; İngilizce literatürdeki karşılığı "solver".
 
@@ -66,87 +66,34 @@ Slaytlar bilerek az sayı içeriyor; ayrıntılı sayılar soru gelirse diye aş
 >
 > Sistemi bir web arayüzüyle de kullanılabilir hâle getirdik; birazdan canlı göstereceğiz.
 
-## Altyapı ve çözücü (3. konuşmacı, ~3 dk)
+## Altyapı (3. konuşmacı, ~2 dk)
 
-### Slayt 6: Sağlam bir Türkçe derlem
+### Slayt 6: Altyapı: veri, çözücü, tür tanıma
 
-> Ölçümlerin güvenilir olması için önce veriyi sağlamlaştırdık.
+> Sistemin altında üç parça var; kısaca anlatayım.
 >
-> Vikipedi, Vikihaber ve Vikikaynak'tan yaklaşık **800 bin harflik** bir derlem topladık; ansiklopedi, edebiyat, haber, tarih ve teknik olmak üzere beş alandan.
->
-> En önemlisi: Veriyi **belge düzeyinde** eğitim, kalibrasyon ve test olarak ayırdık. Aynı belgeden hem eğitimde hem testte parça yok; sızıntı denetiminde ortak belge çıkmadı.
->
-> Bir de eğitimde hiç kullanılmayan **alan dışı** bir küme ayırdık: eski edebî Türkçe ve teknik metinler. Sistemi görmediği türden metinlerde de sınadık.
+> - **Veri:** Programın "bu metin Türkçeye benziyor mu?" diye karar verebilmesi için ona çok miktarda Türkçe metin okuttuk: Vikipedi, Vikihaber ve Vikikaynak'tan yaklaşık 800 bin harf. Eğitimde kullanılan metinlerle test metinlerini birbirinden tamamen ayırdık.
+> - **Çözücü:** Anahtarı deneyerek arayan program. Türkçe dil modeli, sözlük ve Türkçenin ek yapısını kullanıyor. Yaygın kullanılan temel yöntem 150 harflik metinlerin çok azını çözerken bizim çözücümüz çoğunu çözüyor.
+> - **Tür tanıma:** Gerçek hayatta şifrenin türünü de bilmiyoruz. Kendi eğittiğimiz bir makine öğrenmesi modeli metnin dokuz türden hangisi olduğunu tahmin ediyor; karar veremediğinde birkaç türü birlikte deniyoruz.
 
-### Slayt 7: Güçlü bir Türkçe çözücü
+## Sonuçlar (3. konuşmacı, ~4 dk)
 
-> Sistemin temelindeki çözücüyü Türkçeye özel olarak geliştirdik.
->
-> Grafikte yerine koyma şifresi görülüyor. Gri çizgi literatürde yaygın kullanılan temel trigram çözücü, pembe çizgi bizim çözücümüz. Orta uzunluktaki metinlerde temel yöntem neredeyse hiç çözemezken bizim çözücümüz **çoğunu çözüyor.**
->
-> Bunu üç şeyle sağladık: daha güçlü bir Kneser-Ney dil modeli, Türkçe sözlük ve Türkçenin ek yapısına bakan biçimbilim puanı.
->
-> Diğer türlerde de belirgin kazanç var: Playfair, Vigenère ve yer değiştirme şifrelerinde de başarı açıkça yükseldi.
+### Slayt 7: Sonuç: uydurmayı yakalıyor muyuz?
 
-### Slayt 8: Şifre türü tanıma
-
-> Gerçek hayatta şifrenin türünü de bilmiyoruz. Bunun için dört farklı makine öğrenmesi modelini karşılaştırdık; en iyisi XGBoost çıktı.
+> Şimdi en kritik soru: **Yapay zekâ uydurursa kontrolümüz bunu yakalıyor mu?**
 >
-> Değerlendirmeyi sıkı yaptık: Aynı belgeden gelen örnekler eğitim ve teste bölünmesin diye **belge gruplu çapraz doğrulama** kullandık.
+> Bunu ölçmek için yapay zekâya bilerek bozuk metinler verdik ve uydurma yapmasını sağladık. Grafikte her nokta yapay zekânın bir önerisi:
+> - **Kırmızılar uydurmalar:** Hepsi aşağıda kalıyor; tek bir anahtarla açıklanamıyorlar.
+> - **Yeşiller gerçek düzeltmeler:** Hepsi yukarıda.
 >
-> - Düz metin, yer değiştirme ve Playfair neredeyse hatasız ayrılıyor.
-> - Karışan türler, harf sıklığını aynı biçimde koruyan şifreler: Sezar, afin ve yerine koyma. Bu sorun değil; sistem en olası türleri birlikte deniyor ve kararı Türkçe dil puanı veriyor.
-> - Açıklanabilirlik analizinde en önemli ipucunun indis çakışması (IoC) olduğunu gördük.
-
-## Sonuçlar (4. konuşmacı, ~4 dk)
-
-### Slayt 9: Uydurma düzeltmeler nasıl yakalanıyor
-
-> Şimdi en kritik soruya geliyoruz: **Yapay zekâ uydurursa ne olur?**
->
-> Bunu varsayımla değil, **gerçek halüsinasyonlarla** ölçtük. Modellere kasıtlı olarak bozulmuş çözümler verdik ve gerçek düzeltme önerilerini topladık.
->
-> Grafikte her nokta bir öneri:
-> - Soldaki kırmızı noktalar **uydurmalar**: Tutarlılıkları hep düşük kalıyor.
-> - Sağdaki yeşil noktalar **gerçekten yardım eden düzeltmeler**: Hepsi yukarıda.
->
-> Arada net bir boşluk var; eşiği tam bu boşluğa koyduk. Ortadaki turuncu noktalar doğru metne çok yakın küçük bozulmalar; onları da ikinci koşul olan dil puanı yakalıyor.
->
-> Bu ayarı yaparken test verisine hiç dokunmadık.
-
-### Slayt 10: Ana sonuç: yapay zekâ ya yardım etti ya hiç dokunmadı
-
-> Bizce en önemli sonuç bu slaytta.
->
-> Kuralı hiç görmediği **test belgelerinde** sınadık:
-> - **Hiçbir uydurma kabul edilmedi.**
+> Aradaki boşluğa bir çizgi çektik. Sonra bu çizgiyi sistemin **hiç görmediği metinlerde** denedik:
+> - **Hiçbir uydurma içeri girmedi.**
 > - **Hiçbir doğru metin bozulmadı.**
-> - Kısmen doğru **13 çözüm kurtarıldı.**
+> - **Yarım kalmış 13 çözüm tamamlandı.**
 >
-> Bu neden önemli? Yapay zekâyı bir sisteme eklemenin en büyük riski, doğru olanı da bozması. Doğrulama adımımız sayesinde bu hiç yaşanmadı.
->
-> Kuralın iki koşulu birbirini tamamlıyor: **Tutarlılık** uydurmaları eliyor, **dil puanı** da doğru metne çok yakın küçük bozulmaları. Yalnızca tutarlılığa baksaydık birkaç doğru metin bozulacaktı.
+> Yani yapay zekâ ya yardım etti ya da hiç dokunmadı. En zor, çok kısa metinlerde bile doğru çözümlerden hiçbiri bozulmadı.
 
-### Slayt 11: En zor durumda bile güvenli
-
-> Son olarak sistemi en zor koşulda sınadık: çözücünün de zorlandığı kısa metinler, üstelik şifre türü bilinmiyor.
->
-> - Yapay zekâ tek başına burada **hiçbir şifreyi çözemedi.**
-> - Çözücü ve doğrulanmış yapay zekâ birlikteyken çözücünün çözdüğü şifrelerin **hiçbiri kaybolmadı.**
->
-> Bu, sistemin en önemli güvenlik özelliğini gösteriyor: Yapay zekâ en zorlandığı yerde bile doğrulayıcı sayesinde zarar veremiyor. Doğrulamasız bir sistemde bu metinlerin yerine yapay zekânın uydurduğu akıcı metinler geçecekti.
->
-> Bu en zor durumlarda yapay zekânın katkısını artırmak sonraki adımımız; özellikle bilinen kelime ipucuyla birleştirmek. Bir sonraki slaytta bu ipucunun ne kadar etkili olduğunu göreceksiniz.
-
-### Slayt 12: Bilinen kelime, gürültü ve görülmemiş metin
-
-> Sistemi gerçek hayata yakın senaryolarda da sınadık.
->
-> - **Bilinen kelime:** Metinde geçen bir kelimeyi biliyorsak, yerini bilmesek bile kısa Vigenère şifrelerinde başarı büyük ölçüde artıyor. Yapay zekânın bir sonraki rolü tam olarak bu olabilir: olası kelimeleri önermek; yanlış öneriler yine anahtarla elenecek.
-> - **Gürültü:** Şifreli metinde birkaç bozuk harf olsa da yerine koyma çözümü ayakta kalıyor.
-> - **Görülmemiş metin:** Eğitimde hiç görülmeyen eski edebî ve teknik metinlerde de sistem çalışmaya devam ediyor.
-
-### Slayt 13: Canlı gösterim: Açıklanabilir analiz paneli
+### Slayt 8: Canlı gösterim: Açıklanabilir analiz paneli
 
 > İzninizle bunu canlı olarak gösterelim.
 >
@@ -167,7 +114,7 @@ Slaytlar bilerek az sayı içeriyor; ayrıntılı sayılar soru gelirse diye aş
 
 ## Kapanış (4. konuşmacı, ~2 dk)
 
-### Slayt 14: Mevcut çalışmalar ve farkımız
+### Slayt 9: Mevcut çalışmalar ve farkımız
 
 > Son olarak çalışmamızı literatürde konumlandıralım. Yapay zekâ şifre çözmede bugüne kadar üç şekilde kullanılmış:
 >
@@ -179,13 +126,13 @@ Slaytlar bilerek az sayı içeriyor; ayrıntılı sayılar soru gelirse diye aş
 >
 > Türkçe tarafında da harf istatistikleri ve şifre kırma üzerine çalışmalar var; ama Türkçe şifrelerde yapay zekâyı doğrulanmış biçimde bir çözücüyle birleştiren bir çalışma bulamadık. Katkımız tam olarak burada.
 
-### Slayt 15: Kaynakça
+### Slayt 10: Kaynakça
 
 > Yararlandığımız temel kaynaklar burada; tam liste makalede 39 kaynak olarak yer alıyor. En önemlisi, karşılaştırma yaptığımız DescryptTool çalışması.
 >
 (Bu slaytta uzun durmayın, 10 saniye yeter.)
 
-### Slayt 16: Teşekkürler
+### Slayt 11: Teşekkürler
 
 > Özetle: Yapay zekâ tek başına Türkçe şifreleri çözemiyor ve uyduruyor. Ama **her önerisi anahtarla doğrulandığında**, test belgelerinde **hiçbir uydurmayı kabul etmiyor, hiçbir doğru metni bozmuyor ve kısmen doğru çözümleri kurtarıyor.** Altındaki Türkçe çözücü de temel yöntemlerden çok daha güçlü.
 >
@@ -217,6 +164,15 @@ Slaytlar bilerek az sayı içeriyor; ayrıntılı sayılar soru gelirse diye aş
 
 **"Tür tanıma doğruluğu %68; bu düşük değil mi?"**
 > Dokuz sınıf var ve bunların bazıları, Sezar, afin ve yerine koyma, harf sıklığını aynı şekilde koruduğu için istatistiksel olarak ayırt edilemiyor. Sistem bu yüzden tek tahmine güvenmiyor: en olası üç türü ve bütün tek alfabeli türleri birlikte deniyor, kararı Türkçe dil puanı veriyor. Uzun metinlerde doğruluk %75'e çıkıyor; düz metin, yer değiştirme ve Playfair neredeyse hatasız.
+
+**"Bilinen bir kelime ipucu olursa ne oluyor?"**
+> Metinde geçen 7 harflik bir kelimeyi biliyorsak, yerini bilmesek bile 30 harflik Vigenère'de başarı %65'ten %95'e çıkıyor. Yapay zekânın bir sonraki rolü bu olabilir: olası kelimeleri önermek; yanlış öneriler yine anahtarla elenir.
+
+**"Gürültülü ya da farklı türde metinlerde çalışıyor mu?"**
+> Evet. Şifreli metne %3 bozuk harf eklendiğinde yerine koyma %95 başarıda kalıyor. Eğitimde hiç görülmeyen eski edebî ve teknik metinlerde sütunlu yer değiştirme %88, Sezar, afin, Vigenère ve autokey %100 çözülüyor.
+
+**"Derlem ne kadar büyük, nasıl ayırdınız?"**
+> 384 belge, yaklaşık 804 bin harf; beş alandan. Belgeleri eğitim, kalibrasyon, test ve alan dışı olarak belge düzeyinde ayırdık; kümeler arasında ortak belge yok.
 
 **"Çözücü ne demek?"**
 > Şifreyi anahtarı bilmeden çözen otomatik program; literatürde 'solver' deniyor. Bizimki Türkçe metinlerden öğrenilmiş bir dil modeliyle olası anahtarları deniyor ve Türkçeye en çok benzeyen sonucu seçiyor.
