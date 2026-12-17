@@ -119,6 +119,76 @@ def file_op(op):
                      mimetype="application/octet-stream")
 
 
+# --- v2: explainable analysis panel and binary-data analysis -------------------
+
+@app.post("/api/analyze")
+def api_analyze():
+    import panel
+    d = request.get_json(force=True)
+    try:
+        return jsonify(panel.analyze(d.get("text", ""), d.get("alphabet", "TR26"), d.get("model", ""),
+                                     d.get("mode", "marked"), int(d.get("k", 3)), int(d.get("rounds", 2)),
+                                     d.get("type", ""), d.get("truth") or None, d.get("crib", "")))
+    except ValueError as e:
+        return error(str(e))
+
+
+@app.get("/api/analyze/models")
+def api_analyze_models():
+    import panel
+    return jsonify(panel.available_models())
+
+
+@app.post("/api/analyze/sample")
+def api_analyze_sample():
+    import panel
+    d = request.get_json(force=True)
+    return jsonify(panel.sample(d.get("type", "vigenere"), d.get("alphabet", "TR26"), int(d.get("length", 120))))
+
+
+@app.post("/api/binary")
+def api_binary():
+    from binary import analyzer
+    d = request.get_json(force=True)
+    others = [x for x in d.get("others", []) if x.strip()]
+    data = d.get("data", "")
+    if d.get("demo"):
+        data, others = binary_demo(d["demo"])
+    if not data.strip():
+        return error("Veri boş.")
+    r = analyzer.analyze(data, others or None)
+    r["input"] = data if d.get("demo") else None
+    r["feature_list"] = list(r["features"].items())  # jsonify sorts dict keys; keep the module's order
+    r["prob_list"] = list((r.get("probabilities") or {}).items())
+    r["others"] = others
+    return jsonify(r)
+
+
+def binary_demo(kind: str):
+    """Demo inputs for the binary tab (generated on the fly; keys are random and discarded)."""
+    from cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes
+    from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+    key = os.urandom(32)
+    rows = b"".join((b"kullanici:%06d|aktif|" % (i % 5)).ljust(32, b"_") for i in range(24))
+    if kind == "ecb":
+        e = Cipher(algorithms.AES(key), modes.ECB()).encryptor()
+        return (e.update(rows) + e.finalize()).hex(), []
+    if kind == "cbc":
+        e = Cipher(algorithms.AES(key), modes.CBC(os.urandom(16))).encryptor()
+        return (e.update(rows) + e.finalize()).hex(), []
+    if kind == "nonce":
+        salt, nonce = os.urandom(16), os.urandom(12)
+        k = encrypt.derive_key("ortak-parola", salt)
+        pk = [encrypt.MAGIC + salt + nonce + AESGCM(k).encrypt(nonce, p, encrypt.MAGIC)
+              for p in (b"Saldiri yarin sabah saat altida baslayacak.", b"Toplanti ertelendi, yeni tarih pazartesi.")]
+        return pk[0].hex(), [pk[1].hex()]
+    if kind == "zlib":
+        import base64
+        import zlib
+        return base64.b64encode(zlib.compress("Türkçe metin ".encode() * 40)).decode(), []
+    return "U2lmcmVsZW1lIHZlcml5aSBrb3J1ciwga29kbGFtYSB5YWxuxLF6Y2EgYmnDp2ltaW5pIGRlxJ9pxZ90aXJpci4=", []
+
+
 # --- Auto breaker ------------------------------------------------------------
 
 @app.post("/api/break")

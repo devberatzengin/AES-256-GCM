@@ -74,6 +74,25 @@
   .bar i { display:block; height:10px; background:var(--line); flex:1; position:relative; }
   .bar i b { position:absolute; inset:0 auto 0 0; background:var(--soft); }
   .bar.ilk i b { background:var(--accent); } .bar.ilk span.ad { font-weight:600; }
+  /* analysis panel */
+  .conf { font:15px/1.9 'Source Code Pro', monospace; word-break:break-all; background:#fff; border:1px solid var(--line); border-radius:3px; padding:12px; }
+  .conf span { padding:1px 0; }
+  .conf span.sus { text-decoration:underline 2px var(--accent); text-underline-offset:3px; }
+  .dif { font:14px/1.8 'Source Code Pro', monospace; word-break:break-all; background:#fff; border:1px solid var(--line); border-radius:3px; padding:10px 12px; margin:6px 0; }
+  .dif del { background:#F1E1DF; color:var(--red); text-decoration:line-through; }
+  .dif ins { background:var(--ok-bg); color:var(--ok); text-decoration:none; font-weight:600; }
+  .tmeter { position:relative; height:10px; background:#EEECE6; margin:4px 0 2px; max-width:320px; }
+  .tmeter b { position:absolute; inset:0 auto 0 0; background:var(--soft); }
+  .tmeter b.ok { background:var(--ok); }
+  .tmeter i { position:absolute; top:-4px; bottom:-4px; width:2px; background:var(--ink); }
+  .round { border-left:3px solid var(--line); padding:4px 0 4px 16px; margin:14px 0; }
+  .round.acc { border-left-color:var(--ok); } .round.rej { border-left-color:var(--accent); }
+  .kv { display:grid; grid-template-columns:170px 1fr; gap:4px 14px; font-size:15px; }
+  .kv dt { color:var(--soft); } .kv dd { margin:0; font-family:'Source Code Pro', monospace; font-size:14px; word-break:break-all; }
+  .models { display:grid; grid-template-columns:repeat(auto-fit, minmax(230px, 1fr)); gap:18px; }
+  .models h3 { font:600 15px 'Source Sans 3', sans-serif; margin:0 0 6px; }
+  .models .bar span.ad { width:120px; font-size:14px; }
+  .ev li { margin:4px 0; } .warn li { color:var(--red); margin:4px 0; }
 </style>
 </head>
 <body>
@@ -84,6 +103,8 @@
     <button role="tab" data-tab="coz" aria-selected="true">Çöz</button>
     <button role="tab" data-tab="ornek" aria-selected="false">Örnek üret</button>
     <button role="tab" data-tab="sifrele" aria-selected="false">Şifrele</button>
+    <button role="tab" data-tab="panel" aria-selected="false">Analiz paneli</button>
+    <button role="tab" data-tab="ikili" aria-selected="false">İkili veri analizi</button>
   </nav>
 </header>
 <main>
@@ -213,6 +234,73 @@
     </div>
   </div>
   <p class="muted">Dosyalar AES-256-GCM ile şifrelenir ve <span class="mono">.enc</span> uzantısıyla iner. Dosyalar yalnızca bu bilgisayarda çalışan sunucuya gider ve saklanmaz. En fazla 50 MB.</p>
+</section>
+
+<!-- Analiz paneli -->
+<section class="tab" id="panel">
+  <h2>Açıklanabilir analiz paneli</h2>
+  <p class="lead">Sistemin her kararını gerekçesiyle gösterir: tür olasılıkları (tüm sınıflandırıcılar), çözücünün ilk çıktısı ve harf başına güveni, her LLM turunda önerilen düzeltme, bu düzeltmeden türetilen anahtar ve <b>tutarlılık T</b> (düzeltilmiş metni tek bir anahtarın ne kadar açıkladığı), eşik ve kabul/ret gerekçesi. LLM yalnız öneri üretir; kararı anahtar verir.</p>
+  <div class="card">
+    <label for="p-metin">Şifreli metin</label>
+    <textarea id="p-metin" style="min-height:90px"></textarea>
+    <div class="row">
+      <div><label for="p-ornek-tur">Örnek üret</label>
+        <select id="p-ornek-tur"><option value="vigenere">Vigenère</option><option value="beaufort">Beaufort</option><option value="autokey">Autokey</option>
+          <option value="substitution" selected>Yerine koyma</option><option value="affine">Affine</option><option value="transposition">Sütunlu yer değiştirme</option><option value="playfair">Playfair</option></select></div>
+      <div><label for="p-uzunluk">Uzunluk (harf)</label><input id="p-uzunluk" type="number" value="90" min="20" max="600"></div>
+      <div style="flex:0 0 auto;padding-top:8px"><button class="btn alt" id="p-ornek">Test belgesinden örnek</button></div>
+    </div>
+    <div class="row">
+      <div><label for="p-alfabe">Alfabe</label><select id="p-alfabe"><option value="TR26">26 harf (katlanmış)</option><option value="TR29">29 harf (Türkçe)</option></select></div>
+      <div><label for="p-model">LLM</label><select id="p-model"></select></div>
+      <div><label for="p-kip">Prompt</label><select id="p-kip"><option value="marked">İşaretlemeli</option><option value="plain">Düz</option></select></div>
+      <div><label for="p-k">Aday sayısı (top-k)</label><select id="p-k"><option>1</option><option selected>3</option></select></div>
+      <div><label for="p-crib">Bilinen kelime (crib)</label><input id="p-crib" type="text" placeholder="isteğe bağlı"></div>
+    </div>
+    <button class="btn teal" id="p-analiz">Analiz et</button>
+    <div class="msg" id="p-msg"></div>
+  </div>
+  <div id="p-sonuc" style="display:none">
+    <div class="card"><h2 style="font-size:20px">1 · Tür olasılıkları</h2>
+      <p class="muted" id="p-tur-ozet"></p><div class="models" id="p-modeller"></div>
+      <p class="muted" style="margin-top:14px" id="p-siralama"></p></div>
+    <div class="card"><h2 style="font-size:20px">2 · Çözücünün ilk çıktısı</h2>
+      <dl class="kv" id="p-ilk-kv"></dl>
+      <p class="muted" style="margin:12px 0 6px">Harf başına güven: koyu zemin = düşük güven; altı çizili harfler işaretlemeli prompt'ta LLM'e “şüpheli” diye gösterilenler.</p>
+      <div class="conf" id="p-guven"></div>
+      <p class="muted" style="margin:10px 0 4px">Okunabilir biçim (sözlükle kelimelere bölünmüş):</p><div class="out" id="p-ilk-okunur"></div></div>
+    <div class="card" id="p-turlar-kart"><h2 style="font-size:20px">3 · LLM turları ve anahtar doğrulaması</h2><div id="p-turlar"></div></div>
+    <div class="card" id="p-son-kart"><h2 style="font-size:20px">4 · Sonuç</h2><dl class="kv" id="p-son-kv"></dl>
+      <p class="muted" style="margin:10px 0 4px">Okunabilir biçim:</p><div class="out" id="p-son-okunur"></div></div>
+  </div>
+</section>
+
+<!-- İkili veri -->
+<section class="tab" id="ikili">
+  <h2>İkili veri ve şifreleme kipi analizi</h2>
+  <p class="lead">Bir veri bloğu (hex, Base64 ya da düz metin) anahtarsız ne söyleyebilir? Düz metin, sıkıştırma, kodlama ve özet anahtarsız tanınır; modern şifreli veri ise rastgele görünür ve <b>yalnız yan izlerle</b> ayırt edilir: ECB'de aynı düz metin bloğu aynı şifreli bloğu verir (blok tekrarı), GCM/CTR'de aynı anahtar ve nonce iki kez kullanılırsa iki şifreli metnin XOR'u iki düz metnin XOR'una eşit olur. AES'in kendisi makine öğrenmesiyle kırılamaz: güvenli bir blok şifrenin çıktısında öğrenilecek istatistiksel iz yoktur.</p>
+  <div class="card">
+    <label for="b-veri">Veri</label><textarea id="b-veri" style="min-height:90px" placeholder="hex, Base64 ya da metin"></textarea>
+    <label for="b-diger">Diğer paketler (nonce tekrarı denetimi için, her satıra bir hex paket — isteğe bağlı)</label>
+    <textarea id="b-diger" style="min-height:60px"></textarea>
+    <div class="row" style="margin-bottom:14px">
+      <div style="flex:0 0 auto"><button class="btn teal" id="b-analiz">Analiz et</button></div>
+      <div style="flex:0 0 auto" class="muted">Hazır örnek:</div>
+      <div style="flex:0 0 auto"><button class="btn alt b-demo" data-demo="ecb">AES-ECB (tekrarlı kayıtlar)</button></div>
+      <div style="flex:0 0 auto"><button class="btn alt b-demo" data-demo="cbc">AES-CBC</button></div>
+      <div style="flex:0 0 auto"><button class="btn alt b-demo" data-demo="nonce">GCM nonce tekrarı</button></div>
+      <div style="flex:0 0 auto"><button class="btn alt b-demo" data-demo="zlib">Base64 + zlib</button></div>
+    </div>
+    <div class="msg" id="b-msg"></div>
+  </div>
+  <div class="card" id="b-sonuc" style="display:none">
+    <div class="summary"><span class="stat" id="b-sinif"></span><span class="muted" id="b-ic"></span></div>
+    <div class="grid2"><div><h3 style="margin:0 0 6px;font-size:16px">Kanıtlar</h3><ul class="ev" id="b-kanit"></ul>
+        <h3 style="margin:14px 0 6px;font-size:16px" id="b-uyari-b">Uyarılar</h3><ul class="warn" id="b-uyari"></ul></div>
+      <div><h3 style="margin:0 0 6px;font-size:16px">Sınıflandırıcı olasılıkları</h3><div id="b-olas"></div>
+        <h3 style="margin:14px 0 6px;font-size:16px">Özellikler</h3><dl class="kv" id="b-ozellik"></dl></div></div>
+    <div id="b-nonce" style="margin-top:14px"></div>
+  </div>
 </section>
 
 </main>
@@ -506,6 +594,105 @@ $('d-sifrele').onclick = () => busy($('d-sifrele'), async () => {
   await sendFile('encrypt', $('d-s-dosya'), $('d-s-parola').value, $('d-s-msg'));
 });
 $('d-coz').onclick = () => busy($('d-coz'), () => sendFile('decrypt', $('d-c-dosya'), $('d-c-parola').value, $('d-c-msg')));
+
+// --- Analiz paneli ---
+const esc = t => String(t ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function barList(el, items, label) {
+  el.innerHTML = '';
+  items.forEach((o, i) => {
+    const d = document.createElement('div'); d.className = 'bar' + (i === 0 ? ' ilk' : '');
+    d.innerHTML = `<span class="ad"></span><i><b style="width:${(o.p * 100).toFixed(1)}%"></b></i><span class="v">%${(o.p * 100).toFixed(1)}</span>`;
+    d.querySelector('.ad').textContent = label(o); el.appendChild(d);
+  });
+}
+function kv(el, pairs) { el.innerHTML = pairs.filter(p => p[1] !== undefined && p[1] !== null && p[1] !== '').map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join(''); }
+function diffHTML(runs) {
+  return runs.map(r => r.t === 'same' ? esc(r.a) : `<del>${esc(r.a)}</del><ins>${esc(r.b)}</ins>`).join('');
+}
+function tmeter(T, thr) {
+  return `<div class="tmeter" title="T = ${T.toFixed(2)}, eşik ${thr.toFixed(2)}"><b class="${T >= thr ? 'ok' : ''}" style="width:${(T * 100).toFixed(1)}%"></b><i style="left:${(thr * 100).toFixed(1)}%"></i></div>`;
+}
+const pct1 = v => v === undefined ? undefined : '%' + (v * 100).toFixed(1);
+let panelTruth = null;
+fetch('/api/analyze/models').then(r => r.json()).then(ms => {
+  $('p-model').innerHTML = ms.map(m => `<option value="${esc(m.id)}">${esc(m.name)}</option>`).join('');
+  $('p-model').value = 'demo';
+});
+$('p-metin').oninput = () => { panelTruth = null; };
+$('p-ornek').onclick = () => busy($('p-ornek'), async () => {
+  try {
+    const j = await postJSON('/api/analyze/sample', {type: $('p-ornek-tur').value, alphabet: $('p-alfabe').value, length: +$('p-uzunluk').value});
+    $('p-metin').value = j.cipher; panelTruth = j;
+    msg($('p-msg'), `Örnek: ${j.type}, anahtar ${j.key} (test belgesi ${j.doc}). Doğru metin yalnız karşılaştırma ve demo modeli için kullanılır.`, 'info');
+  } catch (e) { msg($('p-msg'), e.message, 'err'); }
+});
+$('p-analiz').onclick = () => busy($('p-analiz'), async () => {
+  $('p-msg').className = 'msg';
+  try {
+    const j = await postJSON('/api/analyze', {text: $('p-metin').value, alphabet: $('p-alfabe').value, model: $('p-model').value,
+      mode: $('p-kip').value, k: +$('p-k').value, crib: $('p-crib').value, truth: panelTruth ? panelTruth.truth : null});
+    showPanel(j);
+  } catch (e) { msg($('p-msg'), e.message, 'err'); }
+});
+function showPanel(j) {
+  $('p-sonuc').style.display = 'block';
+  $('p-tur-ozet').textContent = `Seçilen sınıflandırıcı: ${j.classifier_name}. Çözücü en olası türleri dener ve uzunluk cezalı dil puanıyla seçer → ${j.type_name}.`;
+  const box = $('p-modeller'); box.innerHTML = '';
+  Object.entries(j.probs).forEach(([kind, ps]) => {
+    const d = document.createElement('div'); d.innerHTML = `<h3>${esc(j.model_names[kind] || kind)}${kind === j.classifier ? ' (kullanılan)' : ''}</h3><div></div>`;
+    barList(d.lastChild, ps.slice(0, 5), o => o.name); box.appendChild(d);
+  });
+  $('p-siralama').textContent = 'Çözücü sıralaması (dil puanı − tür karmaşıklığı cezası): ' + j.ranking.map(r => `${r.name} ${r.score.toFixed(3)}`).join(' · ');
+  const f = j.first;
+  kv($('p-ilk-kv'), [['Tür', j.type_name], ['Anahtar', f.key], ['Dil puanı (harf başına)', f.score.toFixed(3)],
+    ['Doğruluk (örnekte)', pct1(f.accuracy)], ['Süre', f.seconds + ' sn'], ['Alfabe / uzunluk', `${j.alphabet} / ${j.length} harf`]]);
+  $('p-guven').innerHTML = [...f.text].map((ch, i) => {
+    const c = f.confidence[i] ?? 1, a = (1 - c) * 0.55;
+    return `<span class="${f.suspicious[i] ? 'sus' : ''}" style="background:rgba(155,34,38,${a.toFixed(2)})" title="güven ${c.toFixed(2)}">${esc(ch)}</span>`;
+  }).join('');
+  $('p-ilk-okunur').textContent = f.readable;
+  const R = $('p-turlar'); R.innerHTML = '';
+  $('p-turlar-kart').style.display = j.final ? '' : 'none'; $('p-son-kart').style.display = j.final ? '' : 'none';
+  if (!j.final) return;
+  if (!j.rounds.length) R.innerHTML = '<p class="muted">Bu tür onarım döngüsünce desteklenmiyor.</p>';
+  j.rounds.forEach(r => {
+    const d = document.createElement('div'); d.className = 'round ' + (r.accepted ? 'acc' : 'rej');
+    let h = `<b>Tur ${r.round}</b> <span class="pill ${r.accepted ? 'ok' : 'err'}">${esc(r.reason)}</span>`;
+    if (r.marked) h += `<p class="muted" style="margin:8px 0 2px">LLM'e giden (küçük harfler şüpheli):</p><div class="dif">${esc(r.marked)}</div>`;
+    r.candidates.forEach((c, i) => {
+      h += `<p class="muted" style="margin:10px 0 2px">Aday ${i + 1}: T = ${c.T.toFixed(2)}${c.select != null ? ` · dil güveni ${c.lang.toFixed(2)} · seçim puanı T×güven = ${c.select.toFixed(2)}` : ' · eşik altı, reddedildi'}${c.key ? ` · türetilen anahtar <span class="mono">${esc(c.key)}</span>` : ''}</p>`;
+      h += tmeter(c.T, j.threshold);
+      if (c.diff) h += `<div class="dif">${diffHTML(c.diff)}</div>`;
+    });
+    if (r.diff) h += `<p class="muted" style="margin:10px 0 2px">Anahtarla yeniden çözülen metin (önceki tura göre değişen harfler):</p><div class="dif">${diffHTML(r.diff)}</div>`;
+    d.innerHTML = h; R.appendChild(d);
+  });
+  kv($('p-son-kv'), [['Anahtar', j.final.key], ['Değişti mi', j.final.changed ? 'evet (doğrulanmış onarım)' : 'hayır (çözücünün çıktısı kaldı)'],
+    ['Doğruluk (örnekte)', pct1(j.final.accuracy)], ['Eşik', j.threshold.toFixed(2)], ['Toplam süre', j.seconds + ' sn']]);
+  $('p-son-okunur').textContent = j.final.readable;
+}
+
+// --- İkili veri ---
+async function binaryRun(body) {
+  $('b-msg').className = 'msg';
+  try {
+    const j = await postJSON('/api/binary', body);
+    if (body.demo) { $('b-veri').value = j.input; $('b-diger').value = (j.others || []).join('\n'); }
+    $('b-sonuc').style.display = 'block';
+    $('b-sinif').textContent = j.label; $('b-ic').textContent = j.inner ? 'çözülen içerik: ' + j.inner : '';
+    $('b-kanit').innerHTML = j.evidence.map(e => `<li>${esc(e)}</li>`).join('') || '<li class="muted">—</li>';
+    $('b-uyari').innerHTML = j.warnings.map(e => `<li>${esc(e)}</li>`).join('');
+    $('b-uyari-b').style.display = j.warnings.length ? '' : 'none';
+    const names = {text:'Düz metin', compressed:'Sıkıştırılmış', encoding:'Kodlama', aes_ecb:'AES-ECB', block_random:'Blok (CBC)', stream_random:'Akış (CTR/GCM)'};
+    barList($('b-olas'), j.prob_list.map(([t, p]) => ({t, p})), o => names[o.t] || o.t);
+    kv($('b-ozellik'), j.feature_list);
+    const n = j.nonce_reuse;
+    $('b-nonce').innerHTML = !n ? '' : `<h3 style="margin:0 0 6px;font-size:16px">Nonce tekrarı denetimi (${n.packets} paket): <span class="pill ${n.reused.length ? 'err' : 'ok'}">${esc(n.verdict)}</span></h3>` +
+      n.reused.map(r => `<p>Paketler ${r.packets.join(', ')} · nonce <span class="mono">${esc(r.nonce)}</span> · XOR metinsellik ${r.xor_textness} (bağımsız şifreli metinlerde ≈0,37)<br><span class="muted">${esc(r.explanation)}</span></p>`).join('');
+  } catch (e) { msg($('b-msg'), e.message, 'err'); }
+}
+$('b-analiz').onclick = () => busy($('b-analiz'), () => binaryRun({data: $('b-veri').value, others: $('b-diger').value.split('\n')}));
+document.querySelectorAll('.b-demo').forEach(b => b.onclick = () => busy(b, () => binaryRun({demo: b.dataset.demo})));
 </script>
 </body>
 </html>
