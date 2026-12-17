@@ -107,16 +107,14 @@ Kritik nokta şu: **Anahtarın tek bir harfi yanlışsa, çözülen metnin bir k
   const s = slide("Yapay zekâ tek başına şifre çözemiyor", `Herkesin aklına ilk gelen şu: "ChatGPT'ye, Claude'a, Gemini'ye verelim, çözsün."
 
 Biz bunu ölçtük.
-- Ön çalışmamızda Claude Opus 5.5, 50 Türkçe şifreden yalnızca **3'ünü** çözdü.
-- Bu çalışmada Gemini 3.8 Flash **40 şifrenin hiçbirini**, Gemini Flash-Lite **80 şifrenin hiçbirini** çözemedi.
+- Gemini 3.8 Flash **40 şifrenin hiçbirini**, Gemini Flash-Lite **80 şifrenin hiçbirini** çözemedi.
 
 Literatürde de aynı tablo var: CipherBank ölçümünde en iyi model Vigenère'de yalnızca %7,25 başarıya ulaşıyor.
 
 Üstelik yapay zekâ "bilmiyorum" demiyor: **akıcı, inandırıcı ama tamamen uydurma bir Türkçe metin yazıyor.** Asıl tehlike bu.`);
   lead(s, "Aynı şifreleri doğrudan büyük dil modellerine verdik: akıcı ama uydurma Türkçe metinler yazdılar.");
-  stat(s, 0.6, 2.3, 3.85, "3 / 50", "Claude Opus 5.5", "ön çalışma");
-  stat(s, 4.72, 2.3, 3.85, "0 / 40", "Gemini 3.8 Flash", "zor sınır hücreleri");
-  stat(s, 8.85, 2.3, 3.85, "0 / 80", "Gemini Flash-Lite", "zor sınır hücreleri");
+  stat(s, 0.6, 2.3, 5.9, "0 / 40", "Gemini 3.8 Flash", "zor sınır hücreleri");
+  stat(s, 6.8, 2.3, 5.9, "0 / 80", "Gemini Flash-Lite", "zor sınır hücreleri");
   card(s, 0.6, 4.6, 12.1, 1.6);
   T(s, "Literatür de aynı yerde", { x: 0.9, y: 4.75, w: 6, h: 0.4, fontSize: 16, bold: true, color: WHITE });
   T(s, [{ text: "CipherBank (ACL 2025): ", options: { bold: true, color: PINK } }, { text: "en iyi model Vigenère'de %7,25.   ", options: {} },
@@ -177,54 +175,36 @@ Türkçe tarafında da Dalkılıç'ın istatistikleri, Sabonchi ve Akay'ın, Erf
     { x: 0.6, y: 5.2, w: 12.1, h: 0.6, fontSize: 18, bold: true, color: WHITE });
 }
 {
-  const s = slide("Fikrimiz: Düzeltme sonuç değil, ipucu", `Fikrimizi tek cümleyle özetleyebiliriz: **Yapay zekânın düzeltmesi sonuç değil, ipucu.**
+  const s = slide("Sistem: yapay zekâ önerir, anahtar karar verir", `Fikrimizi tek cümleyle özetleyebiliriz: **Yapay zekânın düzeltmesi sonuç değil, ipucu.** Sistemin tamamını Python ile sıfırdan yazdık; beş adımdan oluşuyor:
 
-Dört adımda çalışıyor:
-1. Çözücü şifreyi çözüyor; kısmen hatalı bir metin çıkıyor.
-2. Yapay zekâ bu metni okuyup Türkçe olarak düzeltiyor.
-3. Biz bu metni kullanıcıya vermiyoruz. Şunu soruyoruz: "Bu düzeltme doğruysa anahtar ne olmalı?" Anahtarı hesaplıyoruz ve **tutarlılığı** ölçüyoruz: düzeltilmiş harflerin kaçta kaçını tek bir anahtar açıklıyor?
-4. Tutarlılık %70'in üstündeyse ve Türkçe dil puanı da artıyorsa şifreyi bu anahtarla **baştan** çözüyoruz.
+1. **Tür tanıma:** Kendi eğittiğimiz XGBoost modeli 17 istatistiksel özelliğe bakarak dokuz türden hangisi olduğunu tahmin ediyor.
+2. **Çözücü:** Türkçe metinlerden öğrenilmiş Kneser-Ney 5-gram dil modeli, sözlük kapsaması ve Türkçe biçimbilim puanıyla anahtarı arıyor. Çıktı kısmen hatalı olabiliyor.
+3. **Yapay zekâ düzeltmesi:** Gemini 3.8 Flash, Gemini Flash-Lite ya da bilgisayarımızda çalışan Qwen2.5 ve Gemma 2 bu metni Türkçe olarak düzeltiyor. Yöntem modele bağlı değil.
+4. **Anahtar doğrulama:** Bu metni kullanıcıya vermiyoruz. Şunu soruyoruz: "Bu düzeltme doğruysa anahtar ne olmalı?" Anahtarı hesaplıyor ve **tutarlılığı** ölçüyoruz: düzeltilmiş harflerin kaçta kaçını tek bir anahtar açıklıyor? Tutarlılık 0,70'in üstündeyse ve Türkçe dil puanı da artıyorsa öneriyi kabul ediyoruz.
+5. **Çözüm:** Şifreyi bu anahtarla **baştan** çözüyoruz. Metin değiştiyse yeni bir tur; en çok üç tur.
 
-**Son metni yapay zekâ değil, anahtar yazar.** İki faydası var: Yapay zekâ bazı harfleri kaçırsa bile anahtar doğruysa metnin tamamı düzelir. Yapay zekâ uydurursa tutarlı bir anahtar çıkmaz ve öneri reddedilir.`);
-  const steps = [["01", "Çözücü şifreyi çözer"], ["02", "Yapay zekâ hatalı metni düzeltir"], ["03", "Düzeltmeden anahtar ve tutarlılık T hesaplanır"], ["04", "Kabul edilirse şifre bu anahtarla baştan çözülür"]];
-  steps.forEach(([n, t], i) => {
-    const x = 0.6 + i * 3.1, hot = i === 2;
-    card(s, x, 2.0, 2.75, 1.8, hot ? PINK : CARD);
-    T(s, n, { x: x + 0.25, y: 2.15, w: 1, h: 0.4, fontSize: 14, bold: true, color: hot ? WHITE : PINK });
-    T(s, t, { x: x + 0.25, y: 2.6, w: 2.3, h: 1.05, fontSize: 17, bold: true, color: WHITE, valign: "top" });
-    if (i < 3) T(s, "→", { x: x + 2.75, y: 2.6, w: 0.35, h: 0.5, fontSize: 22, color: MUTED, align: "center" });
-  });
-  card(s, 0.6, 4.25, 5.9, 1.25);
-  T(s, [{ text: "Kabul kuralı  ", options: { bold: true, color: PINK } }, { text: "T ≥ 0,70  ve  ΔS > 0,04", options: { bold: true, color: WHITE } }],
-    { x: 0.85, y: 4.35, w: 5.5, h: 0.5, fontSize: 17 });
-  T(s, "ΔS: Türkçe dil puanı kazancı · eşikler ayrı kalibrasyon belgelerinde belirlendi.", { x: 0.85, y: 4.85, w: 5.5, h: 0.5, fontSize: 13, color: MUTED });
-  card(s, 6.8, 4.25, 5.9, 1.25);
-  T(s, "Metin değiştiyse yeni tur · en çok 3 tur", { x: 7.05, y: 4.35, w: 5.5, h: 0.5, fontSize: 17, bold: true, color: WHITE });
-  T(s, "Her tur yeni bir öneri, yeni bir anahtar sınaması.", { x: 7.05, y: 4.85, w: 5.5, h: 0.5, fontSize: 13, color: MUTED });
-  T(s, "Son metni yapay zekâ değil, anahtar yazar.", { x: 0.6, y: 5.85, w: 12.1, h: 0.6, fontSize: 24, bold: true, color: PINK });
-}
-{
-  const s = slide("Sistem nasıl çalışıyor", `Sistemin tamamı beş adımdan oluşuyor ve hepsini Python ile sıfırdan yazdık.
+**Son metni yapay zekâ değil, anahtar yazar.** İki faydası var: Yapay zekâ bazı harfleri kaçırsa bile anahtar doğruysa metnin tamamı düzelir. Yapay zekâ uydurursa tutarlı bir anahtar çıkmaz ve öneri reddedilir.
 
-- **Tür tanıma:** Kendi eğittiğimiz XGBoost modeli 17 istatistiksel özelliğe bakarak dokuz türden hangisi olduğunu tahmin ediyor. Rastgele orman, LightGBM ve derin öğrenme (1D-CNN) ile de karşılaştırdık.
-- **Çözücü:** Türkçe metinlerden öğrenilmiş Kneser-Ney 5-gram dil modeli, sözlük kapsaması ve Türkçe biçimbilim puanıyla anahtarı arıyor; benzetimli tavlama kullanıyor.
-- **Düzeltme:** Gemini 3.8 Flash, Gemini Flash-Lite ve bilgisayarımızda çalışan yerel modeller Qwen2.5 ve Gemma 2. Yöntem modele bağlı değil.
-- **Doğrulama:** Anahtar tutarlılığı ve dil puanı.
-
-Bir de web arayüzü geliştirdik: Açıklanabilir analiz paneli her kararı gerekçesiyle gösteriyor. Birazdan canlı göstereceğiz.`);
+Sistemi bir web arayüzüyle de kullanılabilir hâle getirdik; birazdan canlı göstereceğiz.`);
   const boxes = [["Tür tanıma", "XGBoost · 17 özellik\n9 şifre türü"], ["Çözücü", "Kneser-Ney 5-gram\n+ sözlük + biçimbilim"],
-    ["Yapay zekâ düzeltmesi", "Gemini 3.8 Flash · Flash-Lite\nQwen2.5 · Gemma 2 (yerel)"], ["Anahtar doğrulama", "tutarlılık T ≥ 0,70\n+ dil puanı kazancı"], ["Çözüm", "anahtar + düz metin\n+ gerekçe"]];
+    ["Yapay zekâ düzeltmesi", "Gemini 3.8 Flash · Flash-Lite\nQwen2.5 · Gemma 2 (yerel)"], ["Anahtar doğrulama", "düzeltmeden anahtar\nve tutarlılık T"], ["Çözüm", "şifre bu anahtarla\nbaştan çözülür"]];
   boxes.forEach(([h, d], i) => {
     const x = 0.6 + i * 2.48, hot = i === 2 || i === 3;
-    card(s, x, 1.8, 2.2, 0.75, hot ? PINK : CARD2);
-    T(s, h, { x, y: 1.8, w: 2.2, h: 0.75, fontSize: 15, bold: true, color: WHITE, align: "center", valign: "middle" });
-    T(s, d, { x: x - 0.05, y: 2.7, w: 2.3, h: 0.8, fontSize: 12, color: MUTED, align: "center" });
-    if (i < 4) T(s, "→", { x: x + 2.2, y: 1.9, w: 0.28, h: 0.5, fontSize: 18, color: MUTED, align: "center" });
+    card(s, x, 1.55, 2.2, 0.75, hot ? PINK : CARD2);
+    T(s, h, { x, y: 1.55, w: 2.2, h: 0.75, fontSize: 15, bold: true, color: WHITE, align: "center", valign: "middle" });
+    T(s, d, { x: x - 0.05, y: 2.42, w: 2.3, h: 0.65, fontSize: 12, color: MUTED, align: "center" });
+    if (i < 4) T(s, "→", { x: x + 2.2, y: 1.65, w: 0.28, h: 0.5, fontSize: 18, color: MUTED, align: "center" });
   });
-  T(s, "Kullanılan teknolojiler", { x: 0.6, y: 4.0, w: 6, h: 0.4, fontSize: 14, bold: true, color: PINK });
-  const chips = ["Python 3.12", "NumPy", "scikit-learn", "XGBoost", "LightGBM", "PyTorch", "SHAP", "Flask", "Gemini API", "Ollama", "pytest", "Docker"];
-  chips.forEach((c, i) => chip(s, 0.6 + (i % 6) * 2.05, 4.5 + Math.floor(i / 6) * 0.6, 1.85, c, false));
-  T(s, "Tek komutla yeniden üretilebilir: scripts/reproduce.py · otomatik testler · CI", { x: 0.6, y: 5.85, w: 12.1, h: 0.45, fontSize: 15, color: LIGHT });
+  card(s, 0.6, 3.3, 5.9, 1.2);
+  T(s, [{ text: "Kabul kuralı  ", options: { bold: true, color: PINK } }, { text: "T ≥ 0,70  ve  ΔS > 0,04", options: { bold: true, color: WHITE } }],
+    { x: 0.85, y: 3.4, w: 5.5, h: 0.5, fontSize: 17 });
+  T(s, "ΔS: Türkçe dil puanı kazancı · eşikler ayrı kalibrasyon belgelerinde belirlendi.", { x: 0.85, y: 3.9, w: 5.5, h: 0.5, fontSize: 13, color: MUTED });
+  card(s, 6.8, 3.3, 5.9, 1.2);
+  T(s, "Metin değiştiyse yeni tur · en çok 3 tur", { x: 7.05, y: 3.4, w: 5.5, h: 0.5, fontSize: 17, bold: true, color: WHITE });
+  T(s, "Her tur yeni bir öneri, yeni bir anahtar sınaması.", { x: 7.05, y: 3.9, w: 5.5, h: 0.5, fontSize: 13, color: MUTED });
+  T(s, "Son metni yapay zekâ değil, anahtar yazar.", { x: 0.6, y: 4.75, w: 12.1, h: 0.6, fontSize: 24, bold: true, color: PINK });
+  const chips = ["Python", "scikit-learn", "XGBoost", "PyTorch", "Flask", "Gemini API", "Ollama", "pytest"];
+  chips.forEach((c, i) => chip(s, 0.6 + i * 1.53, 5.7, 1.4, c, false));
 }
 
 // ======================================================================== 3. ALTYAPI
@@ -232,7 +212,7 @@ sec("Altyapı ve çözücü");
 {
   const s = slide("804 bin harflik Türkçe derlem", `Ölçümlerin güvenilir olması için önce veriyi sağlamlaştırdık.
 
-Vikipedi, Vikihaber ve Vikikaynak'tan **384 belge, yaklaşık 804 bin harf** topladık; ansiklopedi, edebiyat, haber, tarih ve teknik olmak üzere beş alandan. Bu, ön çalışmadaki 15 KB'lık tek dosyanın kat kat üstünde.
+Vikipedi, Vikihaber ve Vikikaynak'tan **384 belge, yaklaşık 804 bin harf** topladık; ansiklopedi, edebiyat, haber, tarih ve teknik olmak üzere beş alandan.
 
 En önemlisi: Veriyi **belge düzeyinde** eğitim, kalibrasyon ve test olarak ayırdık. Aynı belgeden hem eğitimde hem testte parça yok. Sızıntı denetiminde kümeler arasında ortak belge **sıfır** çıktı.
 
@@ -248,9 +228,9 @@ Bir de hiç eğitimde kullanılmayan **alan dışı** bir küme ayırdık: eski 
   { x: 0.6, y: 3.9, w: 12.1, colW: [2.6, 1.6, 2.0, 5.9], fontFace: FONT, fontSize: 15, rowH: 0.46, border: { type: "solid", pt: 1, color: BG }, valign: "middle", margin: [0, 0.15, 0, 0.15] });
 }
 {
-  const s = slide("Çözücü 10 kat güçlendi", `Sistemin temelindeki çözücüyü baştan geliştirdik ve her bileşenin katkısını tek tek ölçtük. Her hücrede 50 test metni var.
+  const s = slide("Çözücü: temel yönteme göre 10 kat", `Sistemin temelindeki çözücüyü baştan geliştirdik ve her bileşenin katkısını tek tek ölçtük. Her hücrede 50 test metni var.
 
-Grafikte yerine koyma şifresi görülüyor. Gri çizgi ilk sürümdeki trigram çözücü, pembe çizgi bugünkü çözücü.
+Grafikte yerine koyma şifresi görülüyor. Gri çizgi literatürde yaygın kullanılan temel trigram çözücü, pembe çizgi bizim çözücümüz.
 - **150 harflik metinlerde başarı %8'den %86'ya çıktı; yani yaklaşık 10 kat.**
 - 200 harfte %28'den %94'e.
 
@@ -259,7 +239,7 @@ Diğer türlerde de büyük kazanç var: Playfair 400 harfte %44'ten %70'e, uzun
 Kazancın büyük kısmı Kneser-Ney 5-gram dil modelinden geliyor; dil modelinin belirsizliği harf başına 0,72 bit azaldı.`);
   const lens = ["60", "80", "100", "150", "200"];
   s.addChart(pres.charts.LINE, [
-    { name: "İlk sürüm (trigram)", labels: lens, values: [4, 2, 4, 8, 28] },
+    { name: "Temel trigram çözücü", labels: lens, values: [4, 2, 4, 8, 28] },
     { name: "Bu çalışma (5-gram + sözlük + biçimbilim)", labels: lens, values: [30, 44, 58, 86, 94] }],
   { x: 0.6, y: 1.5, w: 7.2, h: 4.9, chartColors: [GRAY, PINK], lineSize: 3, lineDataSymbol: "circle", lineDataSymbolSize: 9,
     showLegend: true, legendPos: "b", legendColor: LIGHT, legendFontSize: 12, legendFontFace: FONT,
@@ -495,7 +475,6 @@ const QA = [
   ["Bu zaten DescryptTool'un yaptığı şey değil mi?", "Hayır hocam. DescryptTool'da yapay zekâ bir ajan: Şifre türünü belirliyor, çözücüleri çalıştırıyor ve süreci yönetiyor. Bizde yapay zekâ hiçbir şeyi yönetmiyor; yalnızca çözücünün çıktısına düzeltme öneriyor. O öneri de sonuca doğrudan girmiyor: Ondan anahtar hesaplıyor, tutarlılığını ölçüyor ve şifreyi o anahtarla yeniden çözüyoruz. Onlarda yapay zekâ yönetici, bizde denetlenen bir yardımcı. Ayrıca onların çalışması İngilizce, Almanca ve Latince üzerine; bizimki Türkçe."],
   ["Özgünlüğünüz tam olarak ne?", "Üç şey hocam. Birincisi, yapay zekânın önerisini anahtar tutarlılığıyla doğrulayan düzeltme döngüsü, dokuz şifre türünün hepsi için. İkincisi, kabul kuralını gerçek halüsinasyonlarla kalibre edip ayrı test belgelerinde doğrulamamız: sıfır uydurma kabul edildi, sıfır doğru metin bozuldu, 13 metin kurtarıldı. Üçüncüsü, bunun Türkçe için, belge düzeyinde ayrılmış 804 bin harflik bir derlemde ölçülmesi."],
   ["Zor sınır deneyinde yapay zekâ başarıyı artırmamış; o zaman ne işe yarıyor?", "Hocam, o deney bilerek en zor koşulda yapıldı: çözücünün yalnızca bir kısmını çözebildiği kısa metinler ve tür bilinmiyor. Orada çözücünün çıktısı çoğunlukla ya tamamen doğru ya da tamamen yanlış anahtarda takılıyor; yapay zekânın düzeltebileceği 'büyük kısmı doğru' bir metin oluşmuyor. Kısmen doğru çözümler olduğunda ise, kalibrasyon ve test deneyinde gördüğünüz gibi, 13 metni kurtarıyor. Zor sınırdaki asıl bulgu güvenlik: Yapay zekâ en zorlandığı yerde bile doğrulayıcı sayesinde hiçbir çözümü bozamadı."],
-  ["Ön çalışmada %52'den %70'e demiştiniz; şimdi neden o sayıyı göstermiyorsunuz?", "Hocam, ön çalışmada derlem 15 KB'lık tek bir dosyaydı ve test pencereleri eğitim metniyle örtüşüyordu. Bu yüzden o sayıyı doğrudan karşılaştırılabilir saymıyoruz. Bu sürümde veriyi belge düzeyinde ayırdık, sızıntı sıfır; bütün sonuçlar hiç görülmemiş test belgelerinde. Makalede de bunu açıkça yazdık."],
   ["Örneklem küçük değil mi?", "Çözücü deneylerinde hücre başına 50, yapay zekâ deneylerinde 20 örnek kullandık; güven aralıklarını raporladık. Kabul kuralının güvenlik sonucu ise model başına 108 test istemine dayanıyor. Daha büyük örneklem sonraki adımlarımız arasında."],
   ["Neden Gemini? Neden Claude ya da ChatGPT değil?", "Yöntem modele bağlı değil; doğrulama adımı her modelde aynı çalışıyor. Kodda Claude, OpenAI uyumlu ve yerel model sağlayıcıları da var. Gemini'yi maliyet ve erişim nedeniyle seçtik; bütün deneylerin API maliyeti yaklaşık 3,6 dolar. Bilgisayarımızda çalışan iki yerel modeli de, Qwen2.5 ve Gemma 2, kalibrasyonda kullandık."],
   ["%70 eşiğini neye göre seçtiniz?", "Ayrı bir kalibrasyon kümesinde, gerçek yapay zekâ çıktılarıyla. Uydurmalar en fazla 0,61'e çıkıyor, yardım eden düzeltmelerin hepsi 0,70 ve üstünde. Eşiği bu boşluğa koyduk ve test verisini bu ayarda hiç kullanmadık."],
