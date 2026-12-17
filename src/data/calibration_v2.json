@@ -1,0 +1,64 @@
+{
+ "threshold": 0.3,
+ "min_precision": 0.95,
+ "source": "E4 calibration documents",
+ "positives": 52,
+ "negatives": 34,
+ "hallucinations": 10,
+ "T_hallucination_p95": 0.4435,
+ "T_genuine_p05": 0.9,
+ "test_at_threshold": {
+  "threshold": 0.3,
+  "accepted": 37,
+  "tp_helps": 24,
+  "fp_harms": 13,
+  "precision": 0.6486,
+  "recall_tpr": 0.96,
+  "fpr": 0.8667,
+  "recovered_texts": 16,
+  "damaged_correct_texts": 3,
+  "hallucinations_accepted": 3
+ },
+ "lm": {
+  "TR26": {
+   "mu": -0.9501,
+   "sd": 0.3194
+  }
+ },
+ "rule": {
+  "threshold": 0.7,
+  "min_gain": 0.04,
+  "calibration": {
+   "min_gain": 0.04,
+   "threshold": 0.7,
+   "accepted": 75,
+   "tp_helps": 49,
+   "fp_harms": 26,
+   "precision": 0.6533,
+   "recall_tpr": 0.9423,
+   "fpr": 0.7647,
+   "damaged_correct_texts": 8,
+   "recovered_texts": 32,
+   "hallucinations_accepted": 0,
+   "letters_gained_pct": 737.4,
+   "letters_lost_pct": 55.2,
+   "worst_loss_pct": 6.2
+  },
+  "test": {
+   "min_gain": 0.04,
+   "threshold": 0.7,
+   "accepted": 30,
+   "tp_helps": 21,
+   "fp_harms": 9,
+   "precision": 0.7,
+   "recall_tpr": 0.84,
+   "fpr": 0.6,
+   "damaged_correct_texts": 0,
+   "recovered_texts": 13,
+   "hallucinations_accepted": 0,
+   "letters_gained_pct": 235.0,
+   "letters_lost_pct": 18.8,
+   "worst_loss_pct": 5.0
+  }
+ }
+}

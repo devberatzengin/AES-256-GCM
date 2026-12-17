@@ -33,11 +33,24 @@ DEFAULT_THRESHOLD = 0.60
 SUPPORTED = tuple(t for t in ciphers.CIPHER_TYPES if t != "plain")
 
 
-def threshold() -> float:
+def _cal() -> dict:
     if os.path.exists(CAL_FILE):
         with open(CAL_FILE) as f:
-            return float(json.load(f).get("threshold", DEFAULT_THRESHOLD))
-    return DEFAULT_THRESHOLD
+            return json.load(f)
+    return {}
+
+
+def threshold() -> float:
+    """T threshold of the calibrated acceptance rule (E4), else the plain T threshold."""
+    c = _cal()
+    return float(c.get("rule", {}).get("threshold", c.get("threshold", DEFAULT_THRESHOLD)))
+
+
+def min_gain() -> float | None:
+    """Minimum gain of the full language score per letter required to accept a repair (E4 joint
+    rule); None = no language gate."""
+    g = _cal().get("rule", {}).get("min_gain")
+    return None if g in (None, "yok") else float(g)
 
 
 def language_confidence(sc, x) -> float:
@@ -60,6 +73,7 @@ class RepairConfig:
     k: int = 1                   # candidates per call (top-k self-consistency when > 1)
     rounds: int = 3
     threshold: float | None = None
+    min_gain: float | None = -1.0   # -1 = from calibration; None = no language gate
     timeout: int = 60
     max_tokens: int = 4096
     experiment: str = "adhoc"
@@ -72,6 +86,7 @@ def repair(c, ctype: str, sol, sc, cfg: RepairConfig, llm=None) -> dict:
     c = np.asarray(c, dtype=np.int64)
     a = sc.a
     thr = cfg.threshold if cfg.threshold is not None else threshold()
+    gain = min_gain() if cfg.min_gain == -1.0 else cfg.min_gain
     current, cur_sol = np.asarray(sol.plain), sol
     key = sol.key
     log, statuses = [], []
@@ -133,6 +148,10 @@ def repair(c, ctype: str, sol, sc, cfg: RepairConfig, llm=None) -> dict:
                      lm_before=round(sc.full(current), 4), lm_after=round(sc.full(new_plain), 4))
         if np.array_equal(new_plain, current):
             entry.update(accepted=False, reason="key unchanged")
+            log.append(entry)
+            break
+        if gain is not None and sc.full(new_plain) - sc.full(current) <= gain:
+            entry.update(accepted=False, reason=f"language score did not improve (gain <= {gain})")
             log.append(entry)
             break
         entry["accepted"] = True

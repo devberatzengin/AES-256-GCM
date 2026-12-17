@@ -164,6 +164,9 @@ def _reason(e, thr) -> str:
     r = e.get("reason", "")
     if r.startswith("no candidate explained"):
         return f"Ret: hiçbir aday tek bir anahtarla açıklanamadı (T < {thr:.2f}) — LLM büyük olasılıkla uydurdu."
+    if r.startswith("language score did not improve"):
+        return ("Ret: aday bir anahtarla açıklanıyor ama metnin Türkçe dil puanını artırmıyor — "
+                "küçük, yanlış bir düzeltme olabilir (E4'te bulunan bozulma türü).")
     if r in REASONS:
         return "Durdu: " + REASONS[r]
     if r.startswith("LLM "):

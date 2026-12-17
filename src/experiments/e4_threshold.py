@@ -92,6 +92,7 @@ def evaluate(item, model, sc, experiment):
         return [{"model": model, "type": item["type"], "q": item["q"], "status": r.status}]
     cands = prompts.parse_candidates(r.text, len(item["start"]), a, 3, a.to_text(item["start"]))
     acc0 = solver.accuracy(item["start"], item["truth"])
+    lm0 = sc.full(item["start"])
     start_text = a.to_text(item["start"])
     unchanged = sum(cd == start_text for cd in cands)
     cands = [cd for cd in cands if cd != start_text]  # an unchanged text is not a repair (T = 1 trivially)
@@ -101,10 +102,13 @@ def evaluate(item, model, sc, experiment):
         new, _ = keyfit.apply(item["type"], item["cipher"], kf, sc)
         acc1 = solver.accuracy(new, item["truth"])
         rows.append({"model": model, "type": item["type"], "q": item["q"], "status": "ok",
-                     "T": round(kf.T, 4), "acc_start": round(acc0, 4), "acc_after": round(acc1, 4),
+                     "T": round(kf.T, 4), "dlang": round(sc.full(new) - lm0, 5),
+                     "acc_start": round(acc0, 4), "acc_after": round(acc1, 4),
                      "cand_acc": round(solver.accuracy(rx, item["truth"]), 4),
+                     "changed": round(float(np.mean(rx != item["start"])), 4),  # share of letters the LLM rewrote
                      "label": "helps" if acc1 > acc0 + 1e-9 else ("neutral" if abs(acc1 - acc0) < 1e-9 else "harms"),
-                     "hallucination": solver.accuracy(rx, item["truth"]) < 0.5})
+                     # fabrication: the LLM rewrote at least 30% of the text and the result is mostly wrong
+                     "hallucination": bool(np.mean(rx != item["start"]) >= 0.3 and solver.accuracy(rx, item["truth"]) < 0.5)})
     if not cands:
         rows.append({"model": model, "type": item["type"], "q": item["q"],
                      "status": "unchanged" if unchanged else "format"})
@@ -129,6 +133,44 @@ def sweep(rows):
                     "recovered_texts": recovered, "damaged_correct_texts": damaged_correct,
                     "hallucinations_accepted": sum(1 for r in acc if r["hallucination"])})
     return out, pos, neg
+
+
+GAINS = [None, 0.0, 0.002, 0.005, 0.01, 0.02, 0.04]  # min language-score gain per letter (None = no gate)
+
+
+def rule_sweep(rows):
+    """Joint rule: accept iff T >= tau AND (full score after - before) > delta."""
+    lab = [r for r in rows if r.get("status") == "ok" and r["label"] != "neutral"]
+    pos = sum(r["label"] == "helps" for r in lab)
+    neg = sum(r["label"] == "harms" for r in lab)
+    out = []
+    for g in GAINS:
+        for t in THRESHOLDS:
+            acc = [r for r in lab if r["T"] >= t and (g is None or r["dlang"] > g)]
+            tp = sum(r["label"] == "helps" for r in acc)
+            fp = len(acc) - tp
+            out.append({"min_gain": "yok" if g is None else g, "threshold": t, "accepted": len(acc), "tp_helps": tp,
+                        "fp_harms": fp, "precision": round(tp / len(acc), 4) if acc else 1.0,
+                        "recall_tpr": round(tp / pos, 4) if pos else 0.0, "fpr": round(fp / neg, 4) if neg else 0.0,
+                        "damaged_correct_texts": sum(1 for r in acc if r["label"] == "harms" and r["acc_start"] >= C.SUCCESS),
+                        "recovered_texts": sum(1 for r in acc if r["label"] == "helps" and r["acc_after"] >= C.SUCCESS
+                                               and r["acc_start"] < C.SUCCESS),
+                        "hallucinations_accepted": sum(1 for r in acc if r["hallucination"]),
+                        "letters_gained_pct": round(100 * sum(max(0.0, r["acc_after"] - r["acc_start"]) for r in acc), 1),
+                        "letters_lost_pct": round(100 * sum(max(0.0, r["acc_start"] - r["acc_after"]) for r in acc), 1),
+                        "worst_loss_pct": round(100 * max([r["acc_start"] - r["acc_after"] for r in acc] + [0.0]), 1)})
+    return out
+
+
+def choose_rule(rs, min_precision=0.95):
+    ok = [s for s in rs if s["precision"] >= min_precision and s["accepted"] > 0]
+    if not ok:
+        # precision target unreachable (E4 finding: small cosmetic harms pass any key check) ->
+        # maximise the net letters recovered; ties -> the stricter rule
+        return max(rs, key=lambda s: (s["letters_gained_pct"] - s["letters_lost_pct"], s["threshold"],
+                                      -1 if s["min_gain"] == "yok" else s["min_gain"]))
+    best = max(s["recall_tpr"] for s in ok)
+    return min((s for s in ok if s["recall_tpr"] == best), key=lambda s: (s["threshold"], str(s["min_gain"])))
 
 
 def choose(sw, min_precision=0.95):
@@ -183,6 +225,11 @@ def main():
     sw_test, pos_t, neg_t = sweep(results["test"])
     C.write_csv(C.out("e4", "threshold_sweep_calibration.csv"), sw)
     C.write_csv(C.out("e4", "threshold_sweep_test.csv"), sw_test)
+    rs_cal, rs_test = rule_sweep(results["calibration"]), rule_sweep(results["test"])
+    C.write_csv(C.out("e4", "rule_sweep_calibration.csv"), rs_cal)
+    C.write_csv(C.out("e4", "rule_sweep_test.csv"), rs_test)
+    rule = choose_rule(rs_cal)
+    rule_test = next(s for s in rs_test if s["threshold"] == rule["threshold"] and s["min_gain"] == rule["min_gain"])
     per_model = []
     for m in models:
         s, p, n_ = sweep([r for r in results["calibration"] if r["model"] == m])
@@ -210,6 +257,7 @@ def main():
            "T_hallucination_p95": round(float(np.percentile(hal, 95)), 4) if hal else None,
            "T_genuine_p05": round(float(np.percentile(gen, 5)), 4) if gen else None,
            "test_at_threshold": next(s for s in sw_test if s["threshold"] == thr),
+           "rule": {"threshold": rule["threshold"], "min_gain": rule["min_gain"], "calibration": rule, "test": rule_test},
            "lm": {a.name: lm_stats(sc, a.name)}}
     old = C.read_json(loop.CAL_FILE) if os.path.exists(loop.CAL_FILE) else {}
     old.update(cal)
