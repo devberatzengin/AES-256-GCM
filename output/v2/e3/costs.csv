@@ -1,0 +1,14 @@
+experiment,model,calls,input_tokens,output_tokens,cost_usd
+_ledger,gemini:gemini-3.8-flash,1,0,0,0.18
+e3,gemini:gemini-3.8-flash,83,18829,350043,1.0595
+e3,gemini:gemini-flash-lite-latest,324,99181,46507,0.0946
+e4_calibration,gemini:gemini-3.8-flash,414,65866,350833,1.0854
+e4_calibration,ollama:gemma2:2b,213,68115,37740,0.0
+e4_calibration,ollama:qwen2.5:3b,215,76890,56638,0.0
+e4_test,gemini:gemini-3.8-flash,108,33057,184502,0.57
+e4_test,ollama:gemma2:2b,250,11676,6064,0.0
+e4_test,ollama:qwen2.5:3b,252,12875,5965,0.0
+e5,gemini:gemini-3.8-flash,80,34303,160631,0.499
+e5,gemini:gemini-flash-lite-latest,86,37049,14005,0.0303
+e6_noise,gemini:gemini-flash-lite-latest,143,63530,28940,0.0593
+smoke,claude-code:claude-haiku-5-5,4,7422,17414,0.0
