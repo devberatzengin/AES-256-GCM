@@ -59,17 +59,21 @@ Genel tavır: Sakin, emin ve hocaya hitap ederek konuşun. "Denedik", "ölçtük
 
 ## Bölüm 2: Literatür ve fikir (2. konuşmacı, ~3 dk)
 
-### Slayt 5: Mevcut çalışmalar
+### Slayt 5: Mevcut çalışmalar ve bizim farkımız
 
-> Bu fikrin daha önce yapılıp yapılmadığını araştırdık.
+> Bu fikrin daha önce yapılıp yapılmadığını araştırdık. Literatürde yapay zekâ şifre çözmede üç şekilde kullanılmış. Tabloda her çalışma için tek bir soruya bakıyoruz: **Yapay zekâ ne iş yapıyor?**
 >
-> - CipherBank ve Maskey ve arkadaşlarının 2025 çalışmaları, yapay zekânın tek başına şifre çözmesini ölçüyor. Sonuç, az önce gördüğünüz gibi başarısız.
-> - Bastian ve arkadaşları, yapay zekâyı sadece şifre türünü tahmin etmek için kullanıyor.
-> - Bize en yakın çalışma, bu yıl Cryptologia dergisinde yayımlanan **DescryptTool**. Orada yapay zekâ çözümü sonradan düzeltiyor, ama iş orada bitiyor. Hatta yazarların kendisi bir uyarı yapıyor: Yapay zekâ kelimeleri tahminle "onarıp" yanlış bir anahtarı doğruymuş gibi gösterebilir.
+> - **Birincisi, şifreyi doğrudan yapay zekâya çözdürmek.** CipherBank ve Maskey ve arkadaşlarının 2025 çalışmaları bunu ölçüyor. Sonuç başarısız; bizim ölçümümüzde de %6 çıktı.
+> - **İkincisi, yapay zekâya sadece şifre türünü tahmin ettirmek.** Bastian ve arkadaşları bunu denemiş. Bu kadar dar bir işte bile özel eğitilmiş modeller yapay zekâdan daha başarılı çıkmış.
+> - **Üçüncüsü, yapay zekâyı süreci yöneten taraf yapmak.** Bize en yakın çalışma bu: Bu yıl Cryptologia dergisinde yayımlanan DescryptTool. Orada yapay zekâ bir ajan; şifre türünü belirliyor, çözücüleri çalıştırıyor, sonuçları değerlendiriyor. Yani yapay zekâya geniş bir yetki veriliyor.
 >
-> **Bu çalışmaların hepsi İngilizce, Almanca ya da Latince üzerine. Türkçe üzerine bir çalışma bulamadık.**
+> **Biz tersini yaptık: Yapay zekâya en dar görevi verdik.** Sadece çözücünün hatalı çıktısını okuyup düzeltme öneriyor. Ve bu öneri sonuca doğrudan girmiyor: Ondan anahtar hesaplanıyor. Öneri tek bir anahtarla açıklanamıyorsa reddediliyor.
 >
-> Bizim çalışmamız tam bu iki boşluğu dolduruyor: Türkçe için ve yapay zekânın düzeltmesini doğrulayan bir yöntemle.
+> Bunu bir benzetmeyle söyleyeyim: Yapay zekâ cevabı söyleyen bir öğrenci gibi. Biz cevabı ezbere kabul etmiyoruz, işlemi kontrol ediyoruz. İşlem tutuyorsa alıyoruz, tutmuyorsa atıyoruz.
+>
+> Özgünlüğümüzü iki cümleyle özetleyeyim:
+> 1. **Yapay zekânın her önerisini anahtar üzerinden doğrulayan bir düzeltme döngüsü.** Reddetme eşiğini de test verisinden ayrı bir veride, uydurma ve gerçek düzeltmeleri ölçerek belirledik.
+> 2. **Bunu Türkçe için yapıyoruz.** Türkçe metinlerle şifre çözen çalışmalar var, ama Türkçe şifrelerde yapay zekâyı bir çözücüyle birleştiren bir çalışma bulamadık. Türkçe dil modelini, şifre türü tanımayı ve düzeltmeyi aynı sistemde birlikte ölçtük.
 
 ### Slayt 6: Fikrimiz
 
@@ -209,7 +213,10 @@ Ardından önceden aldığınız ekran görüntüsüne geçin.
 ## Olası sorular ve cevaplar
 
 **"Bu zaten DescryptTool'un yaptığı şey değil mi?"**
-> Hayır hocam. DescryptTool'da yapay zekânın düzelttiği metin sonuç olarak veriliyor. Bizde ise o metin sadece ipucu: Ondan anahtarı hesaplıyor, tutarlılığını kontrol ediyor ve şifreyi kendi anahtarımızla yeniden çözüyoruz. Yani onlar cevabı düzeltiyor, biz cevabı üreten anahtarı düzeltiyoruz. Ayrıca onların çalışması İngilizce, Almanca ve Latince üzerine.
+> Hayır hocam. DescryptTool'da yapay zekâ bir ajan: Şifre türünü belirliyor, çözücüleri çalıştırıyor ve süreci yönetiyor. Bizde yapay zekâ hiçbir şeyi yönetmiyor; sadece çözücünün çıktısına düzeltme öneriyor. O öneri de sonuca doğrudan girmiyor: Ondan anahtar hesaplıyor, tutarlılığını ölçüyor ve şifreyi o anahtarla yeniden çözüyoruz. Tek bir anahtarla açıklanamayan öneri reddediliyor. Yani onlarda yapay zekâ yönetici, bizde yapay zekâ kontrol edilen bir yardımcı. Ayrıca onların çalışması İngilizce, Almanca ve Latince üzerine, bizimki Türkçe.
+
+**"Özgünlüğünüz tam olarak ne?"**
+> İki şey hocam. Birincisi, yapay zekânın önerisini anahtar tutarlılığıyla doğrulayan düzeltme döngüsü; kabul eşiğini test verisinden ayrı bir veride belirledik. İkincisi, bunun Türkçe şifrelerde, Türkçe dil modeliyle birlikte ölçülmesi. Sonuç olarak çözücünün başarısı %52'den %70'e çıktı ve doğru çözümlerin hiçbiri bozulmadı.
 
 **"50 örnek az değil mi?"**
 > Haklısınız hocam, bu bir ilk sonuç. Ama fark tutarlı: Beş grubun dördünde yöntemimiz çözücüden daha iyi, hiçbirinde daha kötü değil. Ve doğru çözümlerin hiçbiri bozulmadı. 
@@ -230,7 +237,7 @@ Ardından önceden aldığınız ekran görüntüsüne geçin.
 > Hocam, çözücü anahtarı neredeyse doğru buluyor ama birkaç harfte yanılıyor. Yapay zekâ Türkçe bildiği için bu hataları fark ediyor. Biz de onun düzeltmesinden doğru anahtarı çıkarıyoruz. Yani yapay zekâ, çözücünün eksik kalan dil bilgisini tamamlıyor.
 
 **"Neden Türkçe önemli?"**
-> Türkçe eklemeli bir dil, harf istatistikleri İngilizceden çok farklı. İngilizce için geliştirilmiş araçlar Türkçede doğrudan çalışmıyor. Bu yüzden kendi Türkçe dil modelimizi oluşturduk. Literatürde Türkçe üzerine bir çalışma da bulamadık.
+> Türkçe eklemeli bir dil, harf istatistikleri İngilizceden çok farklı. İngilizce için geliştirilmiş araçlar Türkçede doğrudan çalışmıyor. Bu yüzden kendi Türkçe dil modelimizi oluşturduk. Türkçe metinle şifre kıran çalışmalar var, ama Türkçe şifrelerde yapay zekâyı bir çözücüyle birleştiren bir çalışma bulamadık.
 
 **"Gerçek hayatta ne işe yarar?"**
 > Tarihî belgelerdeki şifreli yazışmaların çözülmesinde, siber güvenlik eğitiminde ve yarışmalarında kullanılabilir. Daha genel olarak da yapay zekânın çıktısını matematiksel olarak doğrulama fikri, yapay zekâya güvenmenin zor olduğu başka alanlara da uygulanabilir.
