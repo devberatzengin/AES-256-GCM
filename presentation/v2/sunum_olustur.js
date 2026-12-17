@@ -229,38 +229,31 @@ Yani yapay zekâ ya yardım etti ya da hiç dokunmadı. En zor, çok kısa metin
   T(s, "Yapay zekâ ya yardım etti ya hiç dokunmadı.", { x: 8.2, y: 5.85, w: 4.5, h: 0.6, fontSize: 16, bold: true, color: PINK });
 }
 {
-  const s = slide("Canlı gösterim: Açıklanabilir analiz paneli", `İzninizle bunu canlı olarak gösterelim.
+  const s = slide("Canlı gösterim: üç durum", `İzninizle sistemi canlı olarak gösterelim. Üç durum göstereceğiz.
 
-(Önceden terminalde "python run.py" çalışmış ve tarayıcıda http://localhost:5000 açık olsun.)
+(Ayrıntılı adımlar ve şifreli metinler presentation/Canli_demo_rehberi.md dosyasında. Site önceden "python run.py" ile açılmış, "Analiz paneli" sekmesi açık olsun.)
 
-1. "Analiz paneli" sekmesine geçin.
-2. Örnek türü olarak "Yerine koyma", uzunluk olarak 150 seçin ve **"Test belgesinden örnek"** düğmesine basın. Bu metin sistemin eğitiminde hiç görmediği bir belgeden geliyor.
-3. **"Analiz et"** düğmesine basın.
+**1. Hatasız durum (kahve cümlesi, Gemini Flash):** "Çözücü bu metni tek başına doğru çözdü. Yapay zekâya sorduk; önerisinden çıkan anahtar aynı çıktı, yani düzeltilecek bir şey yok. Sistem doğru metne dokunmadı."
 
-Anlatın:
-- Birinci bölümde dört modelin tür olasılıkları görülüyor.
-- İkinci bölümde çözücünün ilk çıktısı; koyu zeminli harfler çözücünün emin olmadığı harfler.
-- Üçüncü bölümde her yapay zekâ turu: önerilen düzeltme, ondan türetilen anahtar, tutarlılık T, eşik çizgisi ve kabul veya ret gerekçesi.
+**2. Hatalı → düzeltildi (kitap cümlesi, Gemini Flash):** "Çözücü birkaç harfte yanıldı: 'okuduktan' yerine 'okucuktan' diyor. Yapay zekâ düzeltti. Biz yazdığını doğrudan almadık; düzeltmeyi açıklayan bir anahtar var mı diye baktık. Tutarlılık 1,00 çıktı, kabul ettik ve şifreyi yeni anahtarla baştan çözdük. Cümle artık tamamen doğru; son metni anahtar yazdı."
 
-"Gördüğünüz gibi kararı yapay zekâ değil anahtar veriyor; ret durumunda da gerekçesi yazıyor."
+**3. Uydurma → reddedildi (öğretmen cümlesi, yerel Qwen):** "Metin kısa, çözücü bu kez bulamadı. Küçük bir yerel model uydurma bir metin yazdı. Yazdıklarının yalnızca yüzde 65'i tek bir anahtarla açıklanabiliyor; eşiğin altında olduğu için reddettik. Uydurma sonuca girmedi."
 
-Yedek plan: İnternet ya da Gemini cevap vermezse LLM menüsünden demo modunu seçin ya da sakin kalıp "Canlı bağlantıda gecikme var, provada aldığımız sonucu göstereyim" deyin ve önceden aldığınız ekran görüntüsüne geçin.`);
-  const steps = [["1", "Tür olasılıkları", "Dört sınıflandırıcının dokuz türe verdiği olasılıklar"],
-    ["2", "Çözücünün ilk çıktısı", "Harf başına güven: emin olunmayan harfler vurgulanır"],
-    ["3", "Yapay zekâ turları", "Öneri, türetilen anahtar, tutarlılık T, eşik ve kabul/ret gerekçesi"]];
-  steps.forEach(([n, h, d], i) => {
-    const y = 1.6 + i * 1.45;
-    s.addShape(pres.shapes.OVAL, { x: 0.6, y: y + 0.15, w: 0.8, h: 0.8, fill: { color: PINK }, line: { color: PINK } });
-    T(s, n, { x: 0.6, y: y + 0.15, w: 0.8, h: 0.8, fontSize: 26, bold: true, color: WHITE, align: "center", valign: "middle" });
-    T(s, h, { x: 1.7, y: y + 0.1, w: 5.2, h: 0.45, fontSize: 20, bold: true, color: WHITE });
-    T(s, d, { x: 1.7, y: y + 0.55, w: 5.2, h: 0.6, fontSize: 14, color: MUTED });
+Kapanış: "Yapay zekâ doğru metne dokunmadı, hatalı metni düzeltti, uydurduğunda da reddedildi. Kararı her seferinde anahtar verdi."
+
+Yedek plan: Bağlantı sorun çıkarırsa "provada aldığımız sonucu göstereyim" deyip ekran görüntülerine geçin.`);
+  const sc = [["1", "Hatasız", "Çözücü doğru buldu; yapay zekânın önerisi aynı anahtarı verdi, metne dokunulmadı.", WHITE],
+    ["2", "Hatalı → düzeltildi", "Yapay zekâ düzeltti, düzeltme tek bir anahtarla açıklandı (T = 1,00), kabul edildi.", PINK],
+    ["3", "Uydurma → reddedildi", "Yapay zekânın yazdığı metin tek anahtarla açıklanamadı (T = 0,65), sonuca girmedi.", WHITE]];
+  sc.forEach(([n, h, d, c], i) => {
+    const x = 0.6 + i * 4.1;
+    card(s, x, 1.6, 3.85, 3.7, i === 1 ? "4A1E33" : CARD);
+    s.addShape(pres.shapes.OVAL, { x: x + 0.3, y: 1.85, w: 0.75, h: 0.75, fill: { color: PINK }, line: { color: PINK } });
+    T(s, n, { x: x + 0.3, y: 1.85, w: 0.75, h: 0.75, fontSize: 24, bold: true, color: WHITE, align: "center", valign: "middle" });
+    T(s, h, { x: x + 0.3, y: 2.85, w: 3.3, h: 0.5, fontSize: 21, bold: true, color: c });
+    T(s, d, { x: x + 0.3, y: 3.45, w: 3.3, h: 1.6, fontSize: 15, color: LIGHT, valign: "top" });
   });
-  card(s, 7.3, 1.6, 5.4, 4.2);
-  T(s, "Gösterim adımları", { x: 7.6, y: 1.8, w: 4.8, h: 0.45, fontSize: 18, bold: true, color: PINK });
-  const demo = ["python run.py → localhost:5000", "“Analiz paneli” sekmesi", "Yerine koyma · 150 harf", "“Test belgesinden örnek”", "“Analiz et”"];
-  T(s, demo.map((t, i) => ({ text: t, options: { bullet: { type: "number" }, breakLine: i < demo.length - 1 } })),
-  { x: 7.6, y: 2.35, w: 4.8, h: 3.2, fontSize: 16, color: LIGHT, paraSpaceAfter: 8, valign: "top" });
-  T(s, "Örnekler sistemin eğitiminde hiç kullanılmamış belgelerden gelir.", { x: 0.6, y: 6.05, w: 12.1, h: 0.4, fontSize: 14, color: GRAY });
+  T(s, "Sitede: Analiz paneli → şifreli metni yapıştır → yapay zekâ modelini seç → Analiz et", { x: 0.6, y: 5.65, w: 12.1, h: 0.45, fontSize: 15, color: MUTED });
 }
 
 // ======================================================================== 5. KAPANIŞ

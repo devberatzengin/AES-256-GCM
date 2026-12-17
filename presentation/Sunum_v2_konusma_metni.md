@@ -93,24 +93,21 @@ Slaytlar bilerek az sayı içeriyor; ayrıntılı sayılar soru gelirse diye aş
 >
 > Yani yapay zekâ ya yardım etti ya da hiç dokunmadı. En zor, çok kısa metinlerde bile doğru çözümlerden hiçbiri bozulmadı.
 
-### Slayt 8: Canlı gösterim: Açıklanabilir analiz paneli
+### Slayt 8: Canlı gösterim: üç durum
 
-> İzninizle bunu canlı olarak gösterelim.
+> İzninizle sistemi canlı olarak gösterelim. Üç durum göstereceğiz.
 >
-(Önceden terminalde "python run.py" çalışmış ve tarayıcıda http://localhost:5000 açık olsun.)
+(Ayrıntılı adımlar ve şifreli metinler presentation/Canli_demo_rehberi.md dosyasında. Site önceden "python run.py" ile açılmış, "Analiz paneli" sekmesi açık olsun.)
 >
-> 1. "Analiz paneli" sekmesine geçin.
-> 2. Örnek türü olarak "Yerine koyma", uzunluk olarak 150 seçin ve **"Test belgesinden örnek"** düğmesine basın. Bu metin sistemin eğitiminde hiç görmediği bir belgeden geliyor.
-> 3. **"Analiz et"** düğmesine basın.
+> **1. Hatasız durum (kahve cümlesi, Gemini Flash):** "Çözücü bu metni tek başına doğru çözdü. Yapay zekâya sorduk; önerisinden çıkan anahtar aynı çıktı, yani düzeltilecek bir şey yok. Sistem doğru metne dokunmadı."
 >
-> Anlatın:
-> - Birinci bölümde dört modelin tür olasılıkları görülüyor.
-> - İkinci bölümde çözücünün ilk çıktısı; koyu zeminli harfler çözücünün emin olmadığı harfler.
-> - Üçüncü bölümde her yapay zekâ turu: önerilen düzeltme, ondan türetilen anahtar, tutarlılık T, eşik çizgisi ve kabul veya ret gerekçesi.
+> **2. Hatalı → düzeltildi (kitap cümlesi, Gemini Flash):** "Çözücü birkaç harfte yanıldı: 'okuduktan' yerine 'okucuktan' diyor. Yapay zekâ düzeltti. Biz yazdığını doğrudan almadık; düzeltmeyi açıklayan bir anahtar var mı diye baktık. Tutarlılık 1,00 çıktı, kabul ettik ve şifreyi yeni anahtarla baştan çözdük. Cümle artık tamamen doğru; son metni anahtar yazdı."
 >
-> "Gördüğünüz gibi kararı yapay zekâ değil anahtar veriyor; ret durumunda da gerekçesi yazıyor."
+> **3. Uydurma → reddedildi (öğretmen cümlesi, yerel Qwen):** "Metin kısa, çözücü bu kez bulamadı. Küçük bir yerel model uydurma bir metin yazdı. Yazdıklarının yalnızca yüzde 65'i tek bir anahtarla açıklanabiliyor; eşiğin altında olduğu için reddettik. Uydurma sonuca girmedi."
 >
-> Yedek plan: İnternet ya da Gemini cevap vermezse LLM menüsünden demo modunu seçin ya da sakin kalıp "Canlı bağlantıda gecikme var, provada aldığımız sonucu göstereyim" deyin ve önceden aldığınız ekran görüntüsüne geçin.
+> Kapanış: "Yapay zekâ doğru metne dokunmadı, hatalı metni düzeltti, uydurduğunda da reddedildi. Kararı her seferinde anahtar verdi."
+>
+> Yedek plan: Bağlantı sorun çıkarırsa "provada aldığımız sonucu göstereyim" deyip ekran görüntülerine geçin.
 
 ## Kapanış (4. konuşmacı, ~2 dk)
 
