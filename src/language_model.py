@@ -15,7 +15,7 @@ import numpy as np
 import classic
 
 FOLDER = os.path.dirname(os.path.abspath(__file__))
-CORPUS = os.path.join(FOLDER, "data", "turkish_corpus.txt")
+CORPUS = os.path.join(FOLDER, "data", "legacy", "turkish_corpus.txt")
 TEST_PARAGRAPHS = 7
 # Paragraphs just before the test ones: used ONLY to calibrate the confidence threshold.
 # Neither the model nor the classifier sees them, and the test text is never used for tuning.

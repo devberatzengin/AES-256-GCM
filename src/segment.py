@@ -12,7 +12,7 @@ from collections import Counter
 import classic
 
 FOLDER = os.path.dirname(os.path.abspath(__file__))
-CORPUS = os.path.join(FOLDER, "data", "turkish_corpus.txt")
+CORPUS = os.path.join(FOLDER, "data", "legacy", "turkish_corpus.txt")
 
 _vocab = None
 _log_total = 0.0

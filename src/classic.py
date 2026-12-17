@@ -43,6 +43,32 @@ def vigenere_decrypt(text: str, key: str) -> str:
     return "".join(ALPHABET[(ALPHABET.index(c) - ALPHABET.index(k[i % len(k)])) % 26] for i, c in enumerate(m))
 
 
+def beaufort_encrypt(text: str, key: str) -> str:
+    """Beaufort: c = k - p (mod 26). Self-inverse: decrypting is encrypting again."""
+    m, k = clean(text), clean(key)
+    return "".join(ALPHABET[(ALPHABET.index(k[i % len(k)]) - ALPHABET.index(c)) % 26] for i, c in enumerate(m))
+
+
+beaufort_decrypt = beaufort_encrypt
+
+
+def autokey_encrypt(text: str, primer: str) -> str:
+    """Autokey Vigenère: the key stream is the primer followed by the plaintext itself."""
+    m = clean(text)
+    stream = (clean(primer) + m)[:len(m)]
+    return "".join(ALPHABET[(ALPHABET.index(c) + ALPHABET.index(k)) % 26] for c, k in zip(m, stream))
+
+
+def autokey_decrypt(text: str, primer: str) -> str:
+    m, out = clean(text), []
+    stream = list(clean(primer))
+    for i, c in enumerate(m):
+        p = ALPHABET[(ALPHABET.index(c) - ALPHABET.index(stream[i])) % 26]
+        out.append(p)
+        stream.append(p)
+    return "".join(out)
+
+
 def _chi_square(text: str, freq: list[float]) -> float:
     """Chi-square distance between the text's letter distribution and the language's expected one."""
     counts = Counter(text)

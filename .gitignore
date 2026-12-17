@@ -3,3 +3,7 @@ __pycache__/
 *.pyc
 .DS_Store
 .env
+.idea/
+src/data/cache/
+output/v2/llm_logs/
+.pytest_cache/
