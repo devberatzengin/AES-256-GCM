@@ -192,6 +192,8 @@ def main():
     ap.add_argument("--timeout-repair", type=int, default=90)
     ap.add_argument("--tag", default="e3")
     ap.add_argument("--alphabet", default="TR26")
+    ap.add_argument("--limit", type=int, default=0, help="LLM runs only on the first N samples of each cell "
+                                                          "(same baseline samples, so comparisons stay paired)")
     args = ap.parse_args()
     if args.cells:
         cells = [{"variant": c.split(":")[0], "length": int(c.split(":")[1])} for c in args.cells.split(",")]
@@ -221,12 +223,13 @@ def main():
             th = 2
         rows = []
         with ThreadPoolExecutor(th) as ex:
+            todo = [b for b in baselines if not args.limit or b["i"] < args.limit]
             futs = [ex.submit(run_sample, b, model, conditions, args.tag, args.timeout_alone, args.timeout_repair)
-                    for b in baselines]
+                    for b in todo]
             for i, f in enumerate(futs):
                 rows += f.result()
                 if (i + 1) % 10 == 0:
-                    print(f"{model}: {i + 1}/{len(baselines)} samples, spend ${providers.BUDGET.spent:.2f}", flush=True)
+                    print(f"{model}: {i + 1}/{len(todo)} samples, spend ${providers.BUDGET.spent:.2f}", flush=True)
         C.write_csv(C.out(args.tag, f"samples_{model.replace(':', '_').replace('/', '_')}.csv"), rows)
         return rows
 
