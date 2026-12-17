@@ -1,0 +1,12 @@
+{
+ "TR26": {
+  "lam": 1.0,
+  "mu": 0.15,
+  "calibration_mean_acc": 0.5694
+ },
+ "TR29": {
+  "lam": 1.0,
+  "mu": 0.6,
+  "calibration_mean_acc": 0.4196
+ }
+}

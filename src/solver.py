@@ -367,6 +367,68 @@ def playfair_break(x, sc, crib=None, digraphs=None, restarts=10, steps=3000, sta
     return Solution("playfair", p, "".join(chr(65 + int(v)) for v in sq), s)
 
 
+def _uses_full(sc) -> bool:
+    return bool(getattr(sc, "use_dict", False) or getattr(sc, "use_morph", False))
+
+
+def polish_substitution(x, sol: Solution, sc, fixed=None, max_passes=4) -> Solution:
+    """Steepest-ascent on the FULL score (LM + dictionary + morphology) over decryption-table
+    swaps: lets word-level evidence fix letters the n-gram search left wrong."""
+    if not _uses_full(sc):
+        return sol
+    d = sol.extra["decrypt_table"].copy()
+    present = [int(c) for c in np.unique(x) if not fixed or int(c) not in fixed]
+    others = [c for c in range(sc.a.m) if not fixed or c not in fixed]
+    cur = sc.full(d[x])
+    for _ in range(max_passes):
+        best = (cur, None)
+        for a in present:
+            for b in others:
+                if a >= b and b in present:
+                    continue
+                d[a], d[b] = d[b], d[a]
+                s = sc.full(d[x])
+                if s > best[0] + 1e-9:
+                    best = (s, (a, b))
+                d[a], d[b] = d[b], d[a]
+        if best[1] is None:
+            break
+        a, b = best[1]
+        d[a], d[b] = d[b], d[a]
+        cur = best[0]
+    enc = np.empty(sc.a.m, dtype=np.int64)
+    enc[d] = np.arange(sc.a.m)
+    return Solution("substitution", d[x], enc, cur, {"decrypt_table": d})
+
+
+def polish_periodic(x, sol: Solution, sc, ctype, fixed_cols=None, max_passes=2) -> Solution:
+    if not _uses_full(sc) or sol.key is None:
+        return sol
+    m, key = sc.a.m, np.array(sol.key, dtype=np.int64)
+    if ctype in ("vigenere", "beaufort"):
+        key = np.resize(key, len(key))  # already shortest period
+    L = len(key)
+    dec = lambda k: ciphers.decrypt(x, ctype, k, m)
+    cur = sc.full(dec(key))
+    for _ in range(max_passes):
+        changed = False
+        for r in range(L):
+            if fixed_cols and r in fixed_cols:
+                continue
+            keep = key[r]
+            for k in range(m):
+                if k == keep:
+                    continue
+                key[r] = k
+                s = sc.full(dec(key))
+                if s > cur + 1e-9:
+                    cur, keep, changed = s, k, True
+            key[r] = keep
+        if not changed:
+            break
+    return Solution(ctype, dec(key), key, cur)
+
+
 def plain_break(x, sc, crib=None):
     return Solution("plain", np.asarray(x), None, sc.full(x))
 
@@ -381,10 +443,16 @@ TYPE_BITS = {"plain": 0.0, "caesar": 4.7, "affine": 8.3, "transposition": 9.5, "
              "beaufort": 28.0, "autokey": 28.0, "substitution": 88.4, "playfair": 84.0}
 
 
-def break_as(x, ctype, sc, crib=None, **kw) -> Solution:
+def break_as(x, ctype, sc, crib=None, polish=True, **kw) -> Solution:
     if not ciphers.supported(ctype, sc.a.m):
         return Solution(ctype, np.asarray(x), None, -math.inf)
-    return BREAKERS[ctype](np.asarray(x, dtype=np.int64), sc, crib=crib, **kw)
+    x = np.asarray(x, dtype=np.int64)
+    sol = BREAKERS[ctype](x, sc, crib=crib, **kw)
+    if polish and ctype == "substitution":
+        sol = polish_substitution(x, sol, sc, fixed=kw.get("fixed"))
+    elif polish and ctype in ciphers.POLY:
+        sol = polish_periodic(x, sol, sc, ctype, fixed_cols=kw.get("fixed_cols"))
+    return sol
 
 
 def accuracy(pred, truth) -> float:
