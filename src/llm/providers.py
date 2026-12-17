@@ -42,8 +42,12 @@ OLLAMA_URL = os.environ.get("OLLAMA_URL", "http://127.0.0.1:11434")
 PRICES = {"claude-opus-5-5": (4.0, 20.0), "claude-sonnet-5-5": (2.4, 12.0), "claude-haiku-5-5": (0.8, 4.0),
           "gemini-2.5-pro": (1.25, 10.0), "gemini-2.5-flash": (0.30, 2.50),
           # current Gemini models: conservative estimates (list prices may be lower)
-          "gemini-pro-latest": (2.50, 15.0), "gemini-3.8-flash": (0.50, 3.0)}
-GEMINI_THINKING = 512  # fixed thinking budget for "pro" models (0 for flash); added to the output cap
+          "gemini-pro-latest": (2.50, 15.0), "gemini-3.8-flash": (0.50, 3.0),
+          "gemini-flash-lite-latest": (0.25, 1.5)}
+GEMINI_THINKING = 512    # fixed thinking budget for "pro" models; added to the output cap
+GEMINI_THINK_EXTRA = 8192  # thinking-only Gemini 3 flash models ignore thinkingBudget (measured: ~2.5-5k
+                           # thought tokens at level "low"); this allowance is added so the VISIBLE answer
+                           # still gets the same max_tokens as every other model
 
 
 @dataclass
@@ -250,10 +254,16 @@ def _gemini(prompt, name, params):
     if not key:
         raise RuntimeError("GEMINI_API_KEY not set")
     body = {"contents": [{"parts": [{"text": prompt}]}],
-            "generationConfig": {"temperature": params["temperature"],
-                                 "maxOutputTokens": params["max_tokens"] + (0 if "flash" in name else GEMINI_THINKING),
-                                 "seed": params["seed"],
-                                 "thinkingConfig": {"thinkingBudget": 0 if "flash" in name else GEMINI_THINKING}}}
+            "generationConfig": {"temperature": params["temperature"], "seed": params["seed"]}}
+    gc = body["generationConfig"]
+    if "lite" in name:  # no thinking: answer budget only
+        gc["maxOutputTokens"] = params["max_tokens"]
+    elif "flash" in name:
+        gc["maxOutputTokens"] = params["max_tokens"] + GEMINI_THINK_EXTRA
+        gc["thinkingConfig"] = {"thinkingLevel": "low"}
+    else:
+        gc["maxOutputTokens"] = params["max_tokens"] + GEMINI_THINKING
+        gc["thinkingConfig"] = {"thinkingBudget": GEMINI_THINKING}
     r = requests.post(f"https://generativelanguage.googleapis.com/v1beta/models/{name}:generateContent",
                       headers={"x-goog-api-key": key}, json=body, timeout=params["timeout"])  # header: never in URLs or error texts
     j = r.json()
@@ -263,7 +273,10 @@ def _gemini(prompt, name, params):
     text = "".join(p.get("text", "") for p in cand.get("content", {}).get("parts", [])).strip()
     u = j.get("usageMetadata", {})
     i, o = u.get("promptTokenCount", 0), u.get("candidatesTokenCount", 0) + u.get("thoughtsTokenCount", 0)
-    status = {"MAX_TOKENS": "truncated", "SAFETY": "refusal"}.get(cand.get("finishReason"), "ok")
+    status = {"MAX_TOKENS": "truncated", "SAFETY": "refusal", "PROHIBITED_CONTENT": "refusal",
+              "RECITATION": "refusal"}.get(cand.get("finishReason"), "ok")
+    if not cand and j.get("promptFeedback", {}).get("blockReason"):
+        status = "refusal"
     return LLMResult(text, status, name, input_tokens=i, output_tokens=o, cost_usd=_price(name, i, o))
 
 

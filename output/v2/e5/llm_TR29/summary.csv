@@ -1,0 +1,7 @@
+model,variant,length,cond,n,success,ci_low,ci_high,mean_acc,solved,wrong,timeout,format,error
+gemini:gemini-3.8-flash,autokey,50,marked_k3,20,0.6,0.3866,0.7812,0.625,12,8,0,0,0
+gemini:gemini-3.8-flash,substitution,150,marked_k3,20,0.4,0.2188,0.6134,0.6397,8,12,0,0,0
+gemini:gemini-flash-lite-latest,autokey,50,marked_k3,20,0.6,0.3866,0.7812,0.625,12,8,0,0,0
+gemini:gemini-flash-lite-latest,substitution,150,marked_k3,20,0.4,0.2188,0.6134,0.6417,8,12,0,0,0
+-,substitution,150,baseline,20,0.4,0.2188,0.6134,0.6397,8,12,0,0,0
+-,autokey,50,baseline,20,0.6,0.3866,0.7812,0.625,12,8,0,0,0
