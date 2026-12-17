@@ -1,0 +1,32 @@
+[
+ {
+  "variant": "substitution",
+  "length": 200,
+  "baseline_success": 0.5
+ },
+ {
+  "variant": "autokey",
+  "length": 50,
+  "baseline_success": 0.48
+ },
+ {
+  "variant": "beaufort",
+  "length": 50,
+  "baseline_success": 0.46
+ },
+ {
+  "variant": "vigenere_long",
+  "length": 120,
+  "baseline_success": 0.4
+ },
+ {
+  "variant": "substitution",
+  "length": 150,
+  "baseline_success": 0.38
+ },
+ {
+  "variant": "vigenere_long",
+  "length": 200,
+  "baseline_success": 0.64
+ }
+]
