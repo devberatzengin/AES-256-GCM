@@ -72,7 +72,7 @@ sec("Giriş ve problem");
 
 Arkada gördüğünüz harfler rastgele değil; sistemimizin çözdüğü gerçek şifreli Türkçe metinler.
 
-Çalışmamızın sorusu şu: **Yapay zekâ şifre çözmeye katkı sağlayabilir mi, ve katkısına nasıl güvenebiliriz?** Bunun için yapay zekânın her önerisini matematiksel olarak doğrulayan bir sistem geliştirdik ve 804 bin harflik bir Türkçe derlemde ölçtük.`, "KAPAK");
+Çalışmamızın sorusu şu: **Yapay zekâ şifre çözmeye katkı sağlayabilir mi, ve katkısına nasıl güvenebiliriz?** Bunun için yapay zekânın her önerisini matematiksel olarak doğrulayan bir sistem geliştirdik ve geniş bir Türkçe derlemde ölçtük.`, "KAPAK");
   T(s, CIPHER.join("\n"), { x: 0.6, y: 4.6, w: 12.1, h: 2.2, fontSize: 13, color: "4A4747", charSpacing: 2, fontFace: "Courier New" });
   T(s, "Türkçe klasik şifreler · Kriptanaliz · Büyük dil modelleri", { x: 0.6, y: 0.9, w: 10, h: 0.4, fontSize: 14, bold: true, color: PINK });
   T(s, "Yapay Zekâ Önerir, Anahtar Karar Verir", { x: 0.6, y: 1.55, w: 12, h: 0.9, fontSize: 44, bold: true, color: WHITE });
@@ -86,12 +86,12 @@ Arkada gördüğünüz harfler rastgele değil; sistemimizin çözdüğü gerçe
 
 Klasik şifre, harfleri bir kurala göre başka harflere çevirir. Kuralın gizli kısmı **anahtardır**. Anahtarı bilen metni bir saniyede geri çevirir; bilmeyen anahtarı tahmin etmek zorundadır.
 
-Sistemimiz **dokuz türü** kapsıyor: düz metin, Sezar, afin, Vigenère, Beaufort, autokey, yerine koyma, sütunlu yer değiştirme ve Playfair. Örneğin yerine koymada olası anahtar sayısı 26 basamaklı bir sayı; hepsini denemek imkânsız.
+Sistemimiz **dokuz türü** kapsıyor: düz metin, Sezar, afin, Vigenère, Beaufort, autokey, yerine koyma, sütunlu yer değiştirme ve Playfair. Örneğin yerine koymada olası anahtar sayısı o kadar büyük ki hepsini denemek imkânsız.
 
 Kritik nokta şu: **Anahtarın tek bir harfi yanlışsa, çözülen metnin bir kısmı da yanlış çıkar. Ama hata rastgele değil, anahtarın yapısını izler.** Yöntemimiz tam olarak bu özelliği kullanıyor.`);
   lead(s, "Anahtarı bilen metni bir saniyede geri çevirir; bilmeyen anahtarı aramak zorundadır.");
-  const types = [["Sezar", "26 anahtar"], ["Afin", "312 anahtar"], ["Vigenère", "anahtar kelime"], ["Beaufort", "anahtar kelime"],
-    ["Autokey", "metin kendini şifreler"], ["Yerine koyma", "26! ≈ 4·10²⁶"], ["Sütunlu yer değiştirme", "sütun sırası"], ["Playfair", "5×5 harf karesi"]];
+  const types = [["Sezar", "harfleri kaydırır"], ["Afin", "kaydırma + çarpma"], ["Vigenère", "anahtar kelime"], ["Beaufort", "anahtar kelime"],
+    ["Autokey", "metin kendini şifreler"], ["Yerine koyma", "harflerin karışık sırası"], ["Sütunlu yer değiştirme", "sütun sırası"], ["Playfair", "5×5 harf karesi"]];
   types.forEach(([n, k], i) => {
     const x = 0.6 + (i % 4) * 3.07, y = 2.3 + Math.floor(i / 4) * 1.35;
     card(s, x, y, 2.85, 1.1);
@@ -104,22 +104,19 @@ Kritik nokta şu: **Anahtarın tek bir harfi yanlışsa, çözülen metnin bir k
     { x: 0.9, y: 5.3, w: 11.5, h: 0.85, fontSize: 16, valign: "middle" });
 }
 {
-  const s = slide("Yapay zekâ tek başına şifre çözemiyor", `Herkesin aklına ilk gelen şu: "ChatGPT'ye, Claude'a, Gemini'ye verelim, çözsün."
+  const s = slide("Yapay zekâ tek başına şifre çözemiyor", `Herkesin aklına ilk gelen şu: "ChatGPT'ye, Gemini'ye verelim, çözsün."
 
-Biz bunu ölçtük.
-- Gemini 3.8 Flash **40 şifrenin hiçbirini**, Gemini Flash-Lite **80 şifrenin hiçbirini** çözemedi.
+Biz bunu ölçtük: Zor şifreleri doğrudan Gemini modellerine verdik. **Hiçbirini çözemediler.**
 
-Literatürde de aynı tablo var: CipherBank ölçümünde en iyi model Vigenère'de yalnızca %7,25 başarıya ulaşıyor.
+Literatürde de durum aynı: İngilizce ölçümlerde de en iyi modeller klasik şifrelerin çoğunu çözemiyor.
 
 Üstelik yapay zekâ "bilmiyorum" demiyor: **akıcı, inandırıcı ama tamamen uydurma bir Türkçe metin yazıyor.** Asıl tehlike bu.`);
   lead(s, "Aynı şifreleri doğrudan büyük dil modellerine verdik: akıcı ama uydurma Türkçe metinler yazdılar.");
-  stat(s, 0.6, 2.3, 5.9, "0 / 40", "Gemini 3.8 Flash", "zor sınır hücreleri");
-  stat(s, 6.8, 2.3, 5.9, "0 / 80", "Gemini Flash-Lite", "zor sınır hücreleri");
-  card(s, 0.6, 4.6, 12.1, 1.6);
+  stat(s, 0.6, 2.3, 5.9, "0 / 40", "Gemini 3.8 Flash", "çözülen şifre");
+  stat(s, 6.8, 2.3, 5.9, "0 / 80", "Gemini Flash-Lite", "çözülen şifre");
+  card(s, 0.6, 4.6, 12.1, 1.4);
   T(s, "Literatür de aynı yerde", { x: 0.9, y: 4.75, w: 6, h: 0.4, fontSize: 16, bold: true, color: WHITE });
-  T(s, [{ text: "CipherBank (ACL 2025): ", options: { bold: true, color: PINK } }, { text: "en iyi model Vigenère'de %7,25.   ", options: {} },
-    { text: "Maskey vd. (EMNLP 2025): ", options: { bold: true, color: PINK } }, { text: "klasik şifrelerde modeller zorlanıyor.", options: {} }],
-    { x: 0.9, y: 5.2, w: 11.5, h: 0.8, fontSize: 15, color: LIGHT });
+  T(s, "CipherBank ve Maskey vd. (2025): en iyi modeller bile klasik şifrelerin çoğunu çözemiyor.", { x: 0.9, y: 5.2, w: 11.5, h: 0.6, fontSize: 16, color: LIGHT });
 }
 {
   const s = slide("İki yarım çözüm", `Peki klasik yöntemler? İstatistiğe dayalı çözücüler güçlü, ama kısa metinlerde bir zaafları var.
@@ -151,29 +148,6 @@ Sağda yapay zekâ: Türkçeyi çok iyi biliyor ama şifreyi çözemiyor ve uydu
 
 // ======================================================================== 2. FİKİR
 sec("Fikir ve sistem");
-{
-  const s = slide("Mevcut çalışmalar ve farkımız", `Bu fikrin daha önce yapılıp yapılmadığını araştırdık. Literatürde yapay zekâ şifre çözmede üç şekilde kullanılmış:
-
-- **Şifreyi doğrudan yapay zekâya çözdürmek:** CipherBank ve Maskey ve arkadaşları. Sonuç başarısız.
-- **Yapay zekâya şifre türünü tahmin ettirmek:** Bastian ve arkadaşları. Bu dar işte bile özel eğitilmiş modeller daha başarılı.
-- **Yapay zekâyı süreci yöneten ajan yapmak:** Bu yıl Cryptologia'da yayımlanan DescryptTool. Yapay zekâya geniş yetki veriliyor.
-
-**Biz tersini yaptık: Yapay zekâya en dar görevi verdik.** Yalnızca çözücünün hatalı çıktısına düzeltme öneriyor. Öneri sonuca doğrudan girmiyor; ondan anahtar hesaplanıyor ve tek bir anahtarla açıklanamıyorsa reddediliyor.
-
-Türkçe tarafında da Dalkılıç'ın istatistikleri, Sabonchi ve Akay'ın, Erfidan'ın çalışmaları var; ama Türkçe şifrelerde yapay zekâyı doğrulanmış biçimde bir çözücüyle birleştiren bir çalışma bulamadık.`);
-  const rows = [["Çalışma", "Yapay zekânın rolü", "Doğrulama", "Dil"],
-    ["CipherBank (2025), Maskey vd. (2025)", "Şifreyi tek başına çözer", "Yok", "İngilizce"],
-    ["Bastian vd. (2025)", "Şifre türünü tahmin eder", "Yok", "İngilizce"],
-    ["DescryptTool (2026)", "Süreci yöneten ajan", "Yok", "İng., Alm., Latince"],
-    ["Bu çalışma", "Düzeltme önerir", "Anahtar tutarlılığı", "Türkçe"]];
-  const tr = rows.map((r, i) => r.map((c) => ({ text: c, options: {
-    bold: i === 0 || i === 4, color: i === 4 ? WHITE : (i === 0 ? MUTED : LIGHT),
-    fill: { color: i === 4 ? PINK : (i === 0 ? BG : CARD) } } })));
-  s.addTable(tr, { x: 0.6, y: 1.6, w: 12.1, colW: [3.9, 3.2, 2.6, 2.4], fontFace: FONT, fontSize: 16, rowH: 0.62,
-    border: { type: "solid", pt: 1, color: BG }, valign: "middle", margin: [0, 0.15, 0, 0.15] });
-  T(s, "Yapay zekâya en geniş yetkiyi değil, en dar görevi verdik; her önerisi anahtar üzerinden sınanıyor.",
-    { x: 0.6, y: 5.2, w: 12.1, h: 0.6, fontSize: 18, bold: true, color: WHITE });
-}
 {
   const s = slide("Sistem: yapay zekâ önerir, anahtar karar verir", `Fikrimizi tek cümleyle özetleyebiliriz: **Yapay zekânın düzeltmesi sonuç değil, ipucu.** Sistemin tamamını Python ile sıfırdan yazdık; beş adımdan oluşuyor:
 
@@ -210,74 +184,72 @@ Sistemi bir web arayüzüyle de kullanılabilir hâle getirdik; birazdan canlı 
 // ======================================================================== 3. ALTYAPI
 sec("Altyapı ve çözücü");
 {
-  const s = slide("804 bin harflik Türkçe derlem", `Ölçümlerin güvenilir olması için önce veriyi sağlamlaştırdık.
+  const s = slide("Sağlam bir Türkçe derlem", `Ölçümlerin güvenilir olması için önce veriyi sağlamlaştırdık.
 
-Vikipedi, Vikihaber ve Vikikaynak'tan **384 belge, yaklaşık 804 bin harf** topladık; ansiklopedi, edebiyat, haber, tarih ve teknik olmak üzere beş alandan.
+Vikipedi, Vikihaber ve Vikikaynak'tan yaklaşık **800 bin harflik** bir derlem topladık; ansiklopedi, edebiyat, haber, tarih ve teknik olmak üzere beş alandan.
 
-En önemlisi: Veriyi **belge düzeyinde** eğitim, kalibrasyon ve test olarak ayırdık. Aynı belgeden hem eğitimde hem testte parça yok. Sızıntı denetiminde kümeler arasında ortak belge **sıfır** çıktı.
+En önemlisi: Veriyi **belge düzeyinde** eğitim, kalibrasyon ve test olarak ayırdık. Aynı belgeden hem eğitimde hem testte parça yok; sızıntı denetiminde ortak belge çıkmadı.
 
-Bir de hiç eğitimde kullanılmayan **alan dışı** bir küme ayırdık: eski edebî Türkçe ve teknik metinler. Sistemi görmediği türden metinlerde de sınadık.`);
-  stat(s, 0.6, 1.6, 2.85, "384", "belge", "Vikipedi · Vikihaber · Vikikaynak");
-  stat(s, 3.68, 1.6, 2.85, "804 bin", "harf", "5 alan");
-  stat(s, 6.76, 1.6, 2.85, "0", "sızıntı", "belge düzeyinde ayrım");
-  stat(s, 9.84, 1.6, 2.86, "4", "ayrı küme", "eğitim · kalibrasyon · test · alan dışı");
-  const rows = [["Küme", "Belge", "Harf", "Kullanım"], ["Eğitim", "250", "515 bin", "dil modeli, sözlük, sınıflandırıcı"],
-    ["Kalibrasyon", "36", "80 bin", "kabul kuralı ve ağırlıklar"], ["Test", "71", "162 bin", "raporlanan bütün sonuçlar"], ["Alan dışı", "27", "47 bin", "genelleme denemesi"]];
-  s.addTable(rows.map((r, i) => r.map((c, j) => ({ text: c, options: { bold: i === 0 || j === 0, color: i === 0 ? MUTED : (j === 0 ? WHITE : LIGHT),
-    fill: { color: i === 0 ? BG : CARD }, align: j === 1 || j === 2 ? "center" : "left" } }))),
-  { x: 0.6, y: 3.9, w: 12.1, colW: [2.6, 1.6, 2.0, 5.9], fontFace: FONT, fontSize: 15, rowH: 0.46, border: { type: "solid", pt: 1, color: BG }, valign: "middle", margin: [0, 0.15, 0, 0.15] });
+Bir de eğitimde hiç kullanılmayan **alan dışı** bir küme ayırdık: eski edebî Türkçe ve teknik metinler. Sistemi görmediği türden metinlerde de sınadık.`);
+  stat(s, 0.6, 1.6, 3.85, "384", "belge", "Vikipedi · Vikihaber · Vikikaynak");
+  stat(s, 4.72, 1.6, 3.85, "804 bin", "harf", "5 farklı alan");
+  stat(s, 8.85, 1.6, 3.85, "0", "sızıntı", "eğitim ve test belgeleri ayrı");
+  const ks = [["Eğitim", "dil modeli, sözlük, sınıflandırıcı"], ["Kalibrasyon", "kabul kuralının ayarı"], ["Test", "raporlanan bütün sonuçlar"], ["Alan dışı", "görülmemiş metin türleri"]];
+  ks.forEach(([h, d], i) => {
+    const x = 0.6 + i * 3.07;
+    card(s, x, 3.95, 2.85, 1.3);
+    T(s, h, { x: x + 0.2, y: 4.1, w: 2.5, h: 0.4, fontSize: 17, bold: true, color: i === 2 ? PINK : WHITE });
+    T(s, d, { x: x + 0.2, y: 4.55, w: 2.5, h: 0.6, fontSize: 13, color: MUTED });
+  });
+  T(s, "Belgeler kümelere bölündü: aynı metin hem eğitimde hem testte yer almaz.", { x: 0.6, y: 5.6, w: 12.1, h: 0.45, fontSize: 15, color: LIGHT });
 }
 {
-  const s = slide("Çözücü: temel yönteme göre 10 kat", `Sistemin temelindeki çözücüyü baştan geliştirdik ve her bileşenin katkısını tek tek ölçtük. Her hücrede 50 test metni var.
+  const s = slide("Güçlü bir Türkçe çözücü", `Sistemin temelindeki çözücüyü Türkçeye özel olarak geliştirdik.
 
-Grafikte yerine koyma şifresi görülüyor. Gri çizgi literatürde yaygın kullanılan temel trigram çözücü, pembe çizgi bizim çözücümüz.
-- **150 harflik metinlerde başarı %8'den %86'ya çıktı; yani yaklaşık 10 kat.**
-- 200 harfte %28'den %94'e.
+Grafikte yerine koyma şifresi görülüyor. Gri çizgi literatürde yaygın kullanılan temel trigram çözücü, pembe çizgi bizim çözücümüz. Orta uzunluktaki metinlerde temel yöntem neredeyse hiç çözemezken bizim çözücümüz **çoğunu çözüyor.**
 
-Diğer türlerde de büyük kazanç var: Playfair 400 harfte %44'ten %70'e, uzun anahtarlı Vigenère'de %78'den %98'e, sütunlu yer değiştirmede %76'dan %96'ya, afin şifresinde %100.
+Bunu üç şeyle sağladık: daha güçlü bir Kneser-Ney dil modeli, Türkçe sözlük ve Türkçenin ek yapısına bakan biçimbilim puanı.
 
-Kazancın büyük kısmı Kneser-Ney 5-gram dil modelinden geliyor; dil modelinin belirsizliği harf başına 0,72 bit azaldı.`);
+Diğer türlerde de belirgin kazanç var: Playfair, Vigenère ve yer değiştirme şifrelerinde de başarı açıkça yükseldi.`);
   const lens = ["60", "80", "100", "150", "200"];
   s.addChart(pres.charts.LINE, [
     { name: "Temel trigram çözücü", labels: lens, values: [4, 2, 4, 8, 28] },
-    { name: "Bu çalışma (5-gram + sözlük + biçimbilim)", labels: lens, values: [30, 44, 58, 86, 94] }],
+    { name: "Bizim çözücümüz", labels: lens, values: [30, 44, 58, 86, 94] }],
   { x: 0.6, y: 1.5, w: 7.2, h: 4.9, chartColors: [GRAY, PINK], lineSize: 3, lineDataSymbol: "circle", lineDataSymbolSize: 9,
     showLegend: true, legendPos: "b", legendColor: LIGHT, legendFontSize: 12, legendFontFace: FONT,
     showTitle: true, title: "Yerine koyma: başarı oranı (%) / metin uzunluğu (harf)", titleColor: WHITE, titleFontSize: 14, titleFontFace: FONT,
     catAxisLabelColor: MUTED, valAxisLabelColor: MUTED, catAxisLabelFontSize: 12, valAxisLabelFontSize: 12, catAxisLabelFontFace: FONT, valAxisLabelFontFace: FONT,
     valAxisMaxVal: 100, valAxisMinVal: 0, valAxisMajorUnit: 20, valGridLine: { color: "4A4747", size: 1 }, catGridLine: { style: "none" },
-    catAxisLineColor: DARKGRAY, valAxisLineShow: false,
-    showValue: true, dataLabelPosition: "t", dataLabelColor: WHITE, dataLabelFontSize: 11, dataLabelFontFace: FONT });
-  const callouts = [["%8 → %86", "Yerine koyma, 150 harf"], ["%44 → %70", "Playfair, 400 harf"], ["%78 → %98", "Vigenère, uzun anahtar"]];
-  callouts.forEach(([b, l], i) => {
-    const y = 1.55 + i * 1.62;
-    card(s, 8.15, y, 4.55, 1.42);
-    T(s, b, { x: 8.4, y: y + 0.12, w: 4.1, h: 0.75, fontSize: 34, bold: true, color: i === 0 ? PINK : WHITE });
-    T(s, l, { x: 8.4, y: y + 0.88, w: 4.1, h: 0.4, fontSize: 14, color: MUTED });
-  });
+    catAxisLineColor: DARKGRAY, valAxisLineShow: false });
+  card(s, 8.15, 1.55, 4.55, 1.75);
+  T(s, "%8 → %86", { x: 8.4, y: 1.7, w: 4.1, h: 0.8, fontSize: 40, bold: true, color: PINK });
+  T(s, "150 harflik yerine koyma şifresi", { x: 8.4, y: 2.55, w: 4.1, h: 0.4, fontSize: 14, color: MUTED });
+  card(s, 8.15, 3.55, 4.55, 2.85);
+  T(s, "Neyle?", { x: 8.4, y: 3.7, w: 4.1, h: 0.4, fontSize: 17, bold: true, color: WHITE });
+  T(s, [{ text: "Kneser-Ney dil modeli", options: { bullet: true, breakLine: true } }, { text: "Türkçe sözlük", options: { bullet: true, breakLine: true } },
+    { text: "Türkçe ek yapısı (biçimbilim)", options: { bullet: true, breakLine: true } }, { text: "Diğer türlerde de belirgin kazanç", options: { bullet: true, color: PINK } }],
+  { x: 8.4, y: 4.15, w: 4.1, h: 2.1, fontSize: 15, color: LIGHT, paraSpaceAfter: 6, valign: "top" });
 }
 {
-  const s = slide("Şifre türü tanıma: dört model, dokuz tür", `Gerçek hayatta şifrenin türünü de bilmiyoruz. Bunun için dört farklı makine öğrenmesi modelini karşılaştırdık.
+  const s = slide("Şifre türü tanıma", `Gerçek hayatta şifrenin türünü de bilmiyoruz. Bunun için dört farklı makine öğrenmesi modelini karşılaştırdık; en iyisi XGBoost çıktı.
 
-Değerlendirmeyi sıkı yaptık: Aynı belgeden gelen örnekler eğitim ve doğrulamaya bölünmesin diye **belge gruplu çapraz doğrulama** kullandık; nihai sonuç ayrı test belgelerinde.
+Değerlendirmeyi sıkı yaptık: Aynı belgeden gelen örnekler eğitim ve teste bölünmesin diye **belge gruplu çapraz doğrulama** kullandık.
 
-- XGBoost dokuz sınıfta **%68,1**, uzun metinlerde **%74,9** doğruluğa ulaştı.
-- Düz metin, sütunlu yer değiştirme ve Playfair neredeyse hatasız ayrılıyor (F1 0,92–1,00).
-- Karışan türler, harf sıklığını aynı biçimde koruyan şifreler: Sezar, afin ve yerine koyma. Ama bu sorun değil, çünkü sistem en olası üç türü ve bütün tek alfabelileri birlikte deniyor; kararı dil puanı veriyor.
-
-Açıklanabilirlik analizi de yaptık: SHAP ve özellik grubu ablasyonu. En önemli özellik grubu indis çakışması (IoC); çıkarılınca doğruluk 5 puan düşüyor.`);
-  s.addChart(pres.charts.BAR, [{ name: "Test doğruluğu (%)", labels: ["XGBoost", "LightGBM", "Rastgele orman", "1D-CNN"], values: [68.1, 67.9, 66.6, 58.9] }],
+- Düz metin, yer değiştirme ve Playfair neredeyse hatasız ayrılıyor.
+- Karışan türler, harf sıklığını aynı biçimde koruyan şifreler: Sezar, afin ve yerine koyma. Bu sorun değil; sistem en olası türleri birlikte deniyor ve kararı Türkçe dil puanı veriyor.
+- Açıklanabilirlik analizinde en önemli ipucunun indis çakışması (IoC) olduğunu gördük.`);
+  s.addChart(pres.charts.BAR, [{ name: "Test doğruluğu (%)", labels: ["XGBoost", "LightGBM", "Rastgele orman", "1D-CNN"], values: [68, 68, 67, 59] }],
     { x: 0.6, y: 1.5, w: 6.6, h: 4.9, barDir: "col", chartColors: [PINK, DARKGRAY, DARKGRAY, DARKGRAY], invertedColors: [PINK],
-      showTitle: true, title: "9 sınıf, test belgelerinde doğruluk (%)", titleColor: WHITE, titleFontSize: 14, titleFontFace: FONT, showLegend: false,
+      showTitle: true, title: "Dokuz tür, test belgelerinde doğruluk (%)", titleColor: WHITE, titleFontSize: 14, titleFontFace: FONT, showLegend: false,
       catAxisLabelColor: MUTED, valAxisLabelColor: MUTED, catAxisLabelFontSize: 12, valAxisLabelFontSize: 12, catAxisLabelFontFace: FONT, valAxisLabelFontFace: FONT,
       valAxisMaxVal: 100, valAxisMinVal: 0, valAxisMajorUnit: 20, valGridLine: { color: "4A4747", size: 1 }, catGridLine: { style: "none" }, catAxisLineColor: DARKGRAY, valAxisLineShow: false,
-      showValue: true, dataLabelPosition: "outEnd", dataLabelColor: WHITE, dataLabelFontSize: 13, dataLabelFontFace: FONT, dataLabelFormatCode: "0.0", barGapWidthPct: 60 });
-  const pts = [["%74,9", "uzun metinlerde doğruluk (XGBoost)"], ["0,92–1,00", "F1: düz metin, yer değiştirme, Playfair"], ["−5,1 puan", "IoC grubu çıkarılınca (ablasyon)"]];
+      showValue: true, dataLabelPosition: "outEnd", dataLabelColor: WHITE, dataLabelFontSize: 13, dataLabelFontFace: FONT, barGapWidthPct: 60 });
+  const pts = [["Neredeyse hatasız", "düz metin, yer değiştirme, Playfair"], ["Karışan türler birlikte denenir", "kararı Türkçe dil puanı verir"], ["En önemli ipucu: IoC", "SHAP ve ablasyon analizi"]];
   pts.forEach(([b, l], i) => {
     const y = 1.55 + i * 1.62;
     card(s, 7.55, y, 5.15, 1.42);
-    T(s, b, { x: 7.8, y: y + 0.12, w: 4.7, h: 0.75, fontSize: 32, bold: true, color: i === 0 ? PINK : WHITE });
-    T(s, l, { x: 7.8, y: y + 0.88, w: 4.7, h: 0.4, fontSize: 14, color: MUTED });
+    T(s, b, { x: 7.8, y: y + 0.2, w: 4.7, h: 0.55, fontSize: 20, bold: true, color: i === 0 ? PINK : WHITE });
+    T(s, l, { x: 7.8, y: y + 0.82, w: 4.7, h: 0.4, fontSize: 14, color: MUTED });
   });
 }
 
@@ -286,99 +258,80 @@ sec("Sonuçlar");
 {
   const s = slide("Uydurma düzeltmeler nasıl yakalanıyor", `Şimdi en kritik soruya geliyoruz: **Yapay zekâ uydurursa ne olur?**
 
-Bunu varsayımla değil, **gerçek halüsinasyonlarla** ölçtük. Kalibrasyon belgelerinde altı şifre türünde, kasıtlı olarak bozulmuş başlangıç çözümleri verdik ve modellerin gerçek düzeltme önerilerini topladık. Model başına 216 istem.
+Bunu varsayımla değil, **gerçek halüsinasyonlarla** ölçtük. Modellere kasıtlı olarak bozulmuş çözümler verdik ve gerçek düzeltme önerilerini topladık.
 
 Grafikte her nokta bir öneri:
-- Soldaki kırmızı noktalar **uydurmalar**: Tutarlılıkları hiçbir zaman **0,61'in** üstüne çıkmıyor.
-- Sağdaki yeşil noktalar **yardım eden gerçek düzeltmeler**: Hepsi **0,70 ve üstünde**.
+- Soldaki kırmızı noktalar **uydurmalar**: Tutarlılıkları hep düşük kalıyor.
+- Sağdaki yeşil noktalar **gerçekten yardım eden düzeltmeler**: Hepsi yukarıda.
 
-Arada net bir boşluk var; eşiği bu yüzden 0,70 koyduk. Ortadaki turuncu noktalar doğru metne çok yakın küçük bozulmalar; onları da ikinci koşul olan dil puanı yakalıyor.
+Arada net bir boşluk var; eşiği tam bu boşluğa koyduk. Ortadaki turuncu noktalar doğru metne çok yakın küçük bozulmalar; onları da ikinci koşul olan dil puanı yakalıyor.
 
-Bu eşiği belirlerken test verisine hiç dokunmadık.`);
+Bu ayarı yaparken test verisine hiç dokunmadık.`);
   card(s, 0.6, 1.5, 7.3, 4.95, WHITE);
   s.addImage({ path: FIG("sekil3_tutarlilik.png"), x: 0.8, y: 1.6, w: 6.9, h: 4.75, sizing: { type: "contain", w: 6.9, h: 4.75 } });
-  stat(s, 8.2, 1.5, 4.5, "≤ 0,61", "uydurmaların tutarlılığı", "18 gerçek halüsinasyon", WHITE);
-  stat(s, 8.2, 3.62, 4.5, "≥ 0,70", "yardım eden düzeltmeler", "70 gerçek düzeltme");
+  card(s, 8.2, 1.5, 4.5, 1.95);
+  T(s, [{ text: "Uydurmalar", options: { bold: true, color: WHITE, breakLine: true } }, { text: "tutarlılık hep düşük", options: { color: MUTED, fontSize: 15 } }],
+    { x: 8.45, y: 1.6, w: 4.0, h: 1.75, fontSize: 22, valign: "middle" });
+  card(s, 8.2, 3.62, 4.5, 1.95);
+  T(s, [{ text: "Gerçek düzeltmeler", options: { bold: true, color: PINK, breakLine: true } }, { text: "hepsi eşiğin üstünde", options: { color: MUTED, fontSize: 15 } }],
+    { x: 8.45, y: 3.72, w: 4.0, h: 1.75, fontSize: 22, valign: "middle" });
   T(s, "Eşik ayrı kalibrasyon belgelerinde seçildi; test verisi kullanılmadı.", { x: 8.2, y: 5.75, w: 4.5, h: 0.7, fontSize: 13, color: MUTED });
 }
 {
-  const s = slide("Ana sonuç: 0 uydurma, 0 bozulma, 13 kurtarılan metin", `Bizce en önemli sonuç bu slaytta.
+  const s = slide("Ana sonuç: yapay zekâ ya yardım etti ya hiç dokunmadı", `Bizce en önemli sonuç bu slaytta.
 
-Kalibrasyonda belirlediğimiz kuralı hiç görmediği **test belgelerinde** sınadık:
-- Kabul edilen **uydurma sayısı: sıfır.**
-- Bozulan **doğru metin sayısı: sıfır.**
-- Kısmen doğru **13 çözüm, %90 doğruluk sınırının üstüne çıkarıldı**, yani kurtarıldı.
-- Toplamda **235 harf** düzeltildi.
+Kuralı hiç görmediği **test belgelerinde** sınadık:
+- **Hiçbir uydurma kabul edilmedi.**
+- **Hiçbir doğru metin bozulmadı.**
+- Kısmen doğru **13 çözüm kurtarıldı.**
 
-Bu neden önemli? Yapay zekâyı bir sisteme eklemenin en büyük riski, doğru olanı da bozması. Doğrulama adımımız sayesinde bu hiç yaşanmadı: **Yapay zekâ ya yardım etti ya da hiç dokunmadı.**
+Bu neden önemli? Yapay zekâyı bir sisteme eklemenin en büyük riski, doğru olanı da bozması. Doğrulama adımımız sayesinde bu hiç yaşanmadı.
 
-Kabul edilen önerilerin %70'i gerçekten iyileştiren öneriler; iyileştiren önerilerin de %84'ünü yakaladık.`);
-  stat(s, 0.6, 1.6, 2.85, "0", "uydurma kabul edildi", "test belgeleri");
-  stat(s, 3.68, 1.6, 2.85, "0", "doğru metin bozuldu", "test belgeleri");
-  stat(s, 6.76, 1.6, 2.85, "13", "metin kurtarıldı", "%90 doğruluğun üstüne", WHITE);
-  stat(s, 9.84, 1.6, 2.86, "235", "harf düzeltildi", "kaybedilen: 18,8", WHITE);
-  card(s, 0.6, 3.95, 12.1, 1.2, "4A1E33");
-  T(s, [{ text: "Yapay zekâ ya yardım etti ya da hiç dokunmadı.", options: { bold: true, color: WHITE, breakLine: true } },
-    { text: "Kesinlik 0,70 · duyarlılık 0,84 · kural kalibrasyonda seçildi, test belgelerinde doğrulandı.", options: { color: LIGHT, fontSize: 14 } }],
-  { x: 0.9, y: 4.0, w: 11.5, h: 1.1, fontSize: 20, valign: "middle" });
-  T(s, "Modeller: Gemini 3.8 Flash, Gemini Flash-Lite, Qwen2.5-3B, Gemma 2-2B · model başına 108 test istemi", { x: 0.6, y: 5.45, w: 12.1, h: 0.4, fontSize: 13, color: MUTED });
+Kuralın iki koşulu birbirini tamamlıyor: **Tutarlılık** uydurmaları eliyor, **dil puanı** da doğru metne çok yakın küçük bozulmaları. Yalnızca tutarlılığa baksaydık birkaç doğru metin bozulacaktı.`);
+  stat(s, 0.6, 1.6, 3.85, "0", "uydurma kabul edildi", "test belgeleri");
+  stat(s, 4.72, 1.6, 3.85, "0", "doğru metin bozuldu", "test belgeleri");
+  stat(s, 8.85, 1.6, 3.85, "13", "metin kurtarıldı", "kısmen doğru çözümlerden", WHITE);
+  card(s, 0.6, 3.95, 5.9, 1.35);
+  T(s, [{ text: "Tutarlılık T", options: { bold: true, color: PINK, breakLine: true } }, { text: "uydurmaları eler", options: { color: WHITE } }], { x: 0.9, y: 4.05, w: 5.4, h: 1.15, fontSize: 20, valign: "middle" });
+  card(s, 6.8, 3.95, 5.9, 1.35);
+  T(s, [{ text: "Dil puanı kazancı ΔS", options: { bold: true, color: PINK, breakLine: true } }, { text: "küçük bozulmaları eler", options: { color: WHITE } }], { x: 7.1, y: 4.05, w: 5.4, h: 1.15, fontSize: 20, valign: "middle" });
+  T(s, "Kural kalibrasyon belgelerinde seçildi, hiç görülmemiş test belgelerinde doğrulandı.", { x: 0.6, y: 5.6, w: 12.1, h: 0.45, fontSize: 15, color: LIGHT });
 }
 {
-  const s = slide("Neden iki koşul? Kural karşılaştırması", `Kuralın neden iki koşuldan oluştuğunu bu tablo gösteriyor. Hepsi test belgelerinde.
+  const s = slide("En zor durumda bile güvenli", `Son olarak sistemi en zor koşulda sınadık: çözücünün de zorlandığı kısa metinler, üstelik şifre türü bilinmiyor.
 
-- Eşiği düşük tutarsak (0,30) daha çok metin kurtarıyoruz, ama **üç uydurma** içeri giriyor ve **üç doğru metin** bozuluyor.
-- Eşiği 0,70'e çıkarınca uydurmalar tamamen eleniyor; ama doğru metne çok yakın küçük bozulmalar hâlâ geçebiliyor.
-- İkinci koşul olan dil puanı kazancını ekleyince bozulan doğru metin de **sıfıra** iniyor, kurtarılan 13 metin korunuyor ve kesinlik en yükseğe çıkıyor.
-
-Yani iki koşul birbirini tamamlıyor: Tutarlılık uydurmaları, dil puanı küçük bozulmaları yakalıyor.`);
-  const rows = [["Kural", "Kabul", "Kesinlik", "Kabul edilen uydurma", "Bozulan doğru metin", "Kurtarılan metin"],
-    ["T ≥ 0,30", "37", "0,65", "3", "3", "16"], ["T ≥ 0,70", "34", "0,62", "0", "3", "13"], ["T ≥ 0,70 ve ΔS > 0,04", "30", "0,70", "0", "0", "13"]];
-  s.addTable(rows.map((r, i) => r.map((c, j) => ({ text: c, options: { bold: i === 0 || i === 3 || j === 0,
-    color: i === 3 ? WHITE : (i === 0 ? MUTED : LIGHT), fill: { color: i === 3 ? PINK : (i === 0 ? BG : CARD) }, align: j === 0 ? "left" : "center" } }))),
-  { x: 0.6, y: 1.7, w: 12.1, colW: [3.1, 1.3, 1.5, 2.1, 2.1, 2.0], fontFace: FONT, fontSize: 16, rowH: 0.7, border: { type: "solid", pt: 1, color: BG }, valign: "middle", margin: [0, 0.15, 0, 0.15] });
-  card(s, 0.6, 4.85, 5.9, 1.35);
-  T(s, [{ text: "Tutarlılık T", options: { bold: true, color: PINK, breakLine: true } }, { text: "uydurmaları eler", options: { color: WHITE } }], { x: 0.9, y: 4.95, w: 5.4, h: 1.15, fontSize: 20, valign: "middle" });
-  card(s, 6.8, 4.85, 5.9, 1.35);
-  T(s, [{ text: "Dil puanı kazancı ΔS", options: { bold: true, color: PINK, breakLine: true } }, { text: "küçük bozulmaları eler", options: { color: WHITE } }], { x: 7.1, y: 4.95, w: 5.4, h: 1.15, fontSize: 20, valign: "middle" });
-}
-{
-  const s = slide("En zor durumda bile güvenli", `Son olarak sistemi en zor koşulda sınadık: Güçlü çözücünün yalnızca %25–60 başarabildiği **zor sınır** hücreleri. Kısa yerine koyma, 30 harflik Vigenère ve 300 harflik Playfair. Şifre türü de bilinmiyor.
-
-- Yapay zekâ tek başına: Flash-Lite **80'de 0**, 3.8 Flash **40'ta 0.**
-- Çözücü + doğrulanmış yapay zekâ döngüsü: Çözücünün çözdüğü şifrelerin **hiçbirini kaybetmedi.** Eşleştirilmiş McNemar testinde kaybedilen örnek sayısı **sıfır.**
+- Yapay zekâ tek başına burada **hiçbir şifreyi çözemedi.**
+- Çözücü ve doğrulanmış yapay zekâ birlikteyken çözücünün çözdüğü şifrelerin **hiçbiri kaybolmadı.**
 
 Bu, sistemin en önemli güvenlik özelliğini gösteriyor: Yapay zekâ en zorlandığı yerde bile doğrulayıcı sayesinde zarar veremiyor. Doğrulamasız bir sistemde bu metinlerin yerine yapay zekânın uydurduğu akıcı metinler geçecekti.
 
-Bu hücrelerde yapay zekânın katkısını artırmak, sonraki çalışmamızın konusu; özellikle bilinen kelime ipucuyla birleştirmek. Bir sonraki slaytta onun ne kadar etkili olduğunu göreceksiniz.`);
+Bu en zor durumlarda yapay zekânın katkısını artırmak sonraki adımımız; özellikle bilinen kelime ipucuyla birleştirmek. Bir sonraki slaytta bu ipucunun ne kadar etkili olduğunu göreceksiniz.`);
   s.addChart(pres.charts.BAR, [{ name: "Çözülen şifre", labels: ["Yapay zekâ tek başına", "Çözücü", "Çözücü + doğrulanmış yapay zekâ"], values: [0, 33, 33] }],
     { x: 0.6, y: 1.5, w: 6.9, h: 4.9, barDir: "col", chartColors: [DARKGRAY, GRAY, PINK], invertedColors: [PINK],
-      showTitle: true, title: "Zor sınır hücreleri: 80 şifrede çözülen (Flash-Lite)", titleColor: WHITE, titleFontSize: 14, titleFontFace: FONT, showLegend: false,
+      showTitle: true, title: "Zor şifrelerde çözülen sayısı (80 şifre)", titleColor: WHITE, titleFontSize: 14, titleFontFace: FONT, showLegend: false,
       catAxisLabelColor: MUTED, valAxisLabelColor: MUTED, catAxisLabelFontSize: 12, valAxisLabelFontSize: 12, catAxisLabelFontFace: FONT, valAxisLabelFontFace: FONT,
       valAxisMaxVal: 40, valAxisMinVal: 0, valAxisMajorUnit: 10, valGridLine: { color: "4A4747", size: 1 }, catGridLine: { style: "none" }, catAxisLineColor: DARKGRAY, valAxisLineShow: false,
       showValue: true, dataLabelPosition: "outEnd", dataLabelColor: WHITE, dataLabelFontSize: 14, dataLabelFontFace: FONT, barGapWidthPct: 60 });
-  stat(s, 7.85, 1.5, 4.85, "0", "kaybedilen çözüm", "McNemar b₁₀ = 0 · iki modelde de");
-  stat(s, 7.85, 3.62, 4.85, "0 / 120", "yapay zekâ tek başına", "Flash-Lite 0/80 · 3.8 Flash 0/40", WHITE);
-  T(s, "Doğrulayıcı olmasaydı bu şifrelerin yerine uydurma metinler geçecekti.", { x: 7.85, y: 5.75, w: 4.85, h: 0.7, fontSize: 13, color: MUTED });
+  stat(s, 7.85, 1.5, 4.85, "0", "kaybedilen çözüm", "doğrulayıcı hiçbir çözümü bozdurmadı");
+  card(s, 7.85, 3.7, 4.85, 1.9, "4A1E33");
+  T(s, "Doğrulayıcı olmasaydı bu şifrelerin yerine uydurma metinler geçecekti.", { x: 8.1, y: 3.8, w: 4.35, h: 1.7, fontSize: 17, bold: true, color: WHITE, valign: "middle" });
 }
 {
-  const s = slide("Bilinen kelime, gürültü ve görülmemiş metin", `Sistemi gerçek hayata yakın senaryolarda da sınadık. Her hücrede 20 test metni.
+  const s = slide("Bilinen kelime, gürültü ve görülmemiş metin", `Sistemi gerçek hayata yakın senaryolarda da sınadık.
 
-- **Bilinen kelime (crib):** Metinde geçen 7 harflik bir kelimeyi biliyorsak, konumunu bilmesek bile 30 harflik Vigenère'de başarı **%65'ten %95'e**, kısa yerine koymada **%45'ten %60'a** çıkıyor. Yapay zekânın bir sonraki rolü tam olarak bu: olası kelimeleri önermek; yanlış öneriler yine anahtarla elenecek.
-- **Gürültü:** Şifreli metne %3 bozuk harf eklendiğinde yerine koyma **%95** başarıda kalıyor.
-- **Alan dışı metin:** Sütunlu yer değiştirme, eğitimde hiç görülmeyen eski edebî ve teknik metinlerde **%88**; Sezar, afin, Vigenère ve autokey **%100.**
-
-Ayrıca 26 ve 29 harfli Türkçe alfabeyi karşılaştırdık; 26 harfli katlanmış alfabe kısa metinlerde daha başarılı, çünkü anahtar uzayı daha küçük.`);
-  const cards = [["Bilinen kelime (crib)", "%65 → %95", "Vigenère, 30 harf · 7 harflik kelime, konumu bilinmiyor"],
-    ["Gürültülü şifre", "%95", "Yerine koyma, 200 harf · %3 bozuk harf"],
-    ["Görülmemiş metin türü", "%88", "Sütunlu yer değiştirme · eski edebî ve teknik metin"]];
+- **Bilinen kelime:** Metinde geçen bir kelimeyi biliyorsak, yerini bilmesek bile kısa Vigenère şifrelerinde başarı büyük ölçüde artıyor. Yapay zekânın bir sonraki rolü tam olarak bu olabilir: olası kelimeleri önermek; yanlış öneriler yine anahtarla elenecek.
+- **Gürültü:** Şifreli metinde birkaç bozuk harf olsa da yerine koyma çözümü ayakta kalıyor.
+- **Görülmemiş metin:** Eğitimde hiç görülmeyen eski edebî ve teknik metinlerde de sistem çalışmaya devam ediyor.`);
+  const cards = [["Bilinen kelime (crib)", "%65 → %95", "Kısa Vigenère · kelimenin yeri bilinmiyor"],
+    ["Gürültülü şifre", "Dayanıklı", "Birkaç bozuk harfe rağmen yerine koyma çözülüyor"],
+    ["Görülmemiş metin türü", "Çalışıyor", "Eski edebî ve teknik metinler"]];
   cards.forEach(([h, b, d], i) => {
     const x = 0.6 + i * 4.1;
     card(s, x, 1.6, 3.85, 3.6, i === 0 ? "4A1E33" : CARD);
     T(s, h, { x: x + 0.25, y: 1.8, w: 3.4, h: 0.45, fontSize: 17, bold: true, color: WHITE });
-    T(s, b, { x: x + 0.25, y: 2.45, w: 3.4, h: 1.1, fontSize: 40, bold: true, color: PINK });
+    T(s, b, { x: x + 0.25, y: 2.45, w: 3.4, h: 1.1, fontSize: i === 0 ? 40 : 34, bold: true, color: PINK });
     T(s, d, { x: x + 0.25, y: 3.75, w: 3.4, h: 1.2, fontSize: 14, color: MUTED });
   });
-  T(s, "Sezar, afin, Vigenère ve autokey alan dışı metinlerde de %100 · Kısa yerine koymada crib ile %45 → %60", { x: 0.6, y: 5.5, w: 12.1, h: 0.45, fontSize: 15, color: LIGHT });
 }
 {
   const s = slide("Canlı gösterim: Açıklanabilir analiz paneli", `İzninizle bunu canlı olarak gösterelim.
@@ -418,28 +371,27 @@ Yedek plan: İnternet ya da Gemini cevap vermezse LLM menüsünden demo modunu s
 // ======================================================================== 5. KAPANIŞ
 sec("Kapanış");
 {
-  const s = slide("Katkılarımız ve sonraki adımlar", `Toparlayalım. Çalışmamızın dört katkısı var:
-1. Yapay zekânın her önerisini **anahtar tutarlılığıyla doğrulayan** bir düzeltme döngüsü; dokuz şifre türünün tamamı için.
-2. Kabul kuralının **gerçek halüsinasyonlarla** kalibre edilmesi ve ayrı test belgelerinde doğrulanması: sıfır uydurma, sıfır bozulma, 13 kurtarılan metin.
-3. Belge düzeyinde ayrılmış **804 bin harflik Türkçe derlem** ve çözücüyü yaklaşık 10 kat güçlendiren Kneser-Ney + sözlük + biçimbilim puanlaması.
-4. Bütün sonuçların tek komutla yeniden üretilebildiği, testli bir kod tabanı ve açıklanabilir web paneli.
+  const s = slide("Mevcut çalışmalar ve farkımız", `Son olarak çalışmamızı literatürde konumlandıralım. Yapay zekâ şifre çözmede bugüne kadar üç şekilde kullanılmış:
 
-Sonraki adımlar: Deneyleri daha büyük örneklemlerle ve daha güçlü modellerle tekrarlamak; yapay zekânın olası kelime önerilerini crib saldırısıyla birleştirmek; zaman sınırlı çözücülerle döngünün hız-başarı dengesini ölçmek; ve tarihî Türkçe şifreli belgeler üzerinde denemek.
+- **Şifreyi doğrudan yapay zekâya çözdürmek:** CipherBank ve Maskey ve arkadaşları. Sonuç başarısız.
+- **Yapay zekâya şifre türünü tahmin ettirmek:** Bastian ve arkadaşları. Bu dar işte bile özel eğitilmiş modeller daha başarılı.
+- **Yapay zekâyı süreci yöneten ajan yapmak:** Bu yıl Cryptologia'da yayımlanan DescryptTool. Yapay zekâya geniş yetki veriliyor.
 
-Bu sonuçlardan bir de makale hazırladık.`);
-  const k = [["Doğrulanmış düzeltme döngüsü", "9 şifre türünün tamamında anahtar tutarlılığı"], ["Gerçek halüsinasyonla kalibrasyon", "0 uydurma · 0 bozulma · 13 kurtarılan metin"],
-    ["Türkçe derlem ve güçlü çözücü", "804 bin harf · yerine koymada %8 → %86"], ["Yeniden üretilebilir sistem", "tek komut · otomatik testler · açıklanabilir panel"]];
-  k.forEach(([h, d], i) => {
-    const x = 0.6 + (i % 2) * 6.1, y = 1.55 + Math.floor(i / 2) * 1.5;
-    card(s, x, y, 5.9, 1.3);
-    s.addShape(pres.shapes.OVAL, { x: x + 0.25, y: y + 0.35, w: 0.6, h: 0.6, fill: { color: PINK }, line: { color: PINK } });
-    T(s, String(i + 1), { x: x + 0.25, y: y + 0.35, w: 0.6, h: 0.6, fontSize: 18, bold: true, color: WHITE, align: "center", valign: "middle" });
-    T(s, h, { x: x + 1.1, y: y + 0.2, w: 4.6, h: 0.45, fontSize: 17, bold: true, color: WHITE });
-    T(s, d, { x: x + 1.1, y: y + 0.68, w: 4.6, h: 0.4, fontSize: 14, color: MUTED });
-  });
-  T(s, "Sonraki adımlar", { x: 0.6, y: 4.75, w: 6, h: 0.4, fontSize: 16, bold: true, color: PINK });
-  ["Daha büyük örneklem, daha güçlü modeller", "Yapay zekâ kelime önerir → crib saldırısı", "Tarihî Türkçe şifreli belgeler"].forEach((t, i) =>
-    chip(s, 0.6 + i * 4.1, 5.25, 3.85, t, false));
+**Biz tersini yaptık: Yapay zekâya en dar görevi verdik.** Yalnızca çözücünün hatalı çıktısına düzeltme öneriyor. Öneri sonuca doğrudan girmiyor; ondan anahtar hesaplanıyor ve tek bir anahtarla açıklanamıyorsa reddediliyor.
+
+Türkçe tarafında da harf istatistikleri ve şifre kırma üzerine çalışmalar var; ama Türkçe şifrelerde yapay zekâyı doğrulanmış biçimde bir çözücüyle birleştiren bir çalışma bulamadık. Katkımız tam olarak burada.`);
+  const rows = [["Çalışma", "Yapay zekânın rolü", "Doğrulama", "Dil"],
+    ["CipherBank (2025), Maskey vd. (2025)", "Şifreyi tek başına çözer", "Yok", "İngilizce"],
+    ["Bastian vd. (2025)", "Şifre türünü tahmin eder", "Yok", "İngilizce"],
+    ["DescryptTool (2026)", "Süreci yöneten ajan", "Yok", "İng., Alm., Latince"],
+    ["Bu çalışma", "Düzeltme önerir", "Anahtar tutarlılığı", "Türkçe"]];
+  const tr = rows.map((r, i) => r.map((c) => ({ text: c, options: {
+    bold: i === 0 || i === 4, color: i === 4 ? WHITE : (i === 0 ? MUTED : LIGHT),
+    fill: { color: i === 4 ? PINK : (i === 0 ? BG : CARD) } } })));
+  s.addTable(tr, { x: 0.6, y: 1.6, w: 12.1, colW: [3.9, 3.2, 2.6, 2.4], fontFace: FONT, fontSize: 16, rowH: 0.62,
+    border: { type: "solid", pt: 1, color: BG }, valign: "middle", margin: [0, 0.15, 0, 0.15] });
+  T(s, "Yapay zekâya en geniş yetkiyi değil, en dar görevi verdik; her önerisi anahtar üzerinden sınanıyor.",
+    { x: 0.6, y: 5.2, w: 12.1, h: 0.6, fontSize: 18, bold: true, color: WHITE });
 }
 {
   const s = slide("Kaynakça", `Yararlandığımız temel kaynaklar burada; tam liste makalede 39 kaynak olarak yer alıyor. En önemlisi, karşılaştırma yaptığımız DescryptTool çalışması.
@@ -460,7 +412,7 @@ Bu sonuçlardan bir de makale hazırladık.`);
     { x: 0.6, y: 1.5, w: 12.1, h: 5.0, fontSize: 13, color: LIGHT, paraSpaceAfter: 6, valign: "top" });
 }
 {
-  const s = slide("", `Özetle: Yapay zekâ tek başına Türkçe şifreleri çözemiyor ve uyduruyor. Ama **her önerisi anahtarla doğrulandığında**, test belgelerinde **hiçbir uydurmayı kabul etmeden ve hiçbir doğru metni bozmadan 13 metni kurtarıyor.** Altındaki çözücü de yerine koymada başarıyı %8'den %86'ya taşıyor.
+  const s = slide("", `Özetle: Yapay zekâ tek başına Türkçe şifreleri çözemiyor ve uyduruyor. Ama **her önerisi anahtarla doğrulandığında**, test belgelerinde **hiçbir uydurmayı kabul etmiyor, hiçbir doğru metni bozmuyor ve kısmen doğru çözümleri kurtarıyor.** Altındaki Türkçe çözücü de temel yöntemlerden çok daha güçlü.
 
 Bildiğimiz kadarıyla bu, Türkçe klasik şifrelerde yapay zekâ önerilerini anahtar düzeyinde doğrulayan ilk çalışma.
 
@@ -484,12 +436,12 @@ const QA = [
   ["Gerçek hayatta ne işe yarar?", "Tarihî belgelerdeki şifreli yazışmaların çözülmesinde, siber güvenlik eğitiminde ve yarışmalarında kullanılabilir. Daha genel olarak, yapay zekânın çıktısını dış bir matematiksel ölçütle doğrulama fikri, yapay zekâya güvenmenin zor olduğu başka alanlara da uygulanabilir: kod üretiminde testler, çeviride hizalama gibi."],
 ];
 const parts = ["# Sunum konuşma metni (v2)", "",
-  "Toplam süre: yaklaşık 14–16 dakika, canlı gösterim dahil. Önerilen bölüşüm her bölümün başında yazıyor; istediğiniz gibi değiştirebilirsiniz.", "",
+  "Toplam süre: yaklaşık 12–14 dakika, canlı gösterim dahil. Önerilen bölüşüm her bölümün başında yazıyor; istediğiniz gibi değiştirebilirsiniz.", "",
   "Terim: Sunumda \"çözücü\" diyoruz; İngilizce literatürdeki karşılığı \"solver\".", "",
   "Genel tavır: Sakin, emin ve hocaya hitap ederek konuşun. \"Ölçtük\", \"gösterdik\", \"doğruladık\" gibi fiiller kullanın.", "",
-  "Bütün sayılar `reports/v2_sonuclar.md` ve makaledeki tablolarla aynıdır.", "", "---", ""];
-const speakers = { "Giriş ve problem": "1. konuşmacı, ~3 dk", "Fikir ve sistem": "2. konuşmacı, ~3 dk", "Altyapı ve çözücü": "3. konuşmacı, ~3 dk",
-  "Sonuçlar": "4. konuşmacı, ~5 dk", "Kapanış": "4. konuşmacı, ~1 dk" };
+  "Slaytlar bilerek az sayı içeriyor; ayrıntılı sayılar soru gelirse diye aşağıdaki cevaplarda ve makalede. Hepsi `reports/v2_sonuclar.md` ile aynıdır.", "", "---", ""];
+const speakers = { "Giriş ve problem": "1. konuşmacı, ~3 dk", "Fikir ve sistem": "2. konuşmacı, ~2 dk", "Altyapı ve çözücü": "3. konuşmacı, ~3 dk",
+  "Sonuçlar": "4. konuşmacı, ~4 dk", "Kapanış": "4. konuşmacı, ~2 dk" };
 let last = null;
 notes.forEach(([t, sc, n], i) => {
   if (sc !== last) { parts.push(`## ${sc} (${speakers[sc]})`, ""); last = sc; }
