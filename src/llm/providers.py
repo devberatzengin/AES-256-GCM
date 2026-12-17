@@ -101,6 +101,15 @@ def register_fake(name: str, fn):
     _FAKES[name] = fn
 
 
+def _redact(text: str) -> str:
+    """Remove secrets from error texts before they reach a log (API keys in URLs, bearer tokens)."""
+    import re
+    for secret in (gemini_key(), os.environ.get("ANTHROPIC_API_KEY"), os.environ.get("OPENAI_API_KEY")):
+        if secret:
+            text = text.replace(secret, "[REDACTED]")
+    return re.sub(r"(key=|Bearer )[A-Za-z0-9_\-\.]{8,}", r"\1[REDACTED]", text)
+
+
 def _key(model, params, prompt):
     return hashlib.sha1(json.dumps([model, params, prompt], ensure_ascii=False, sort_keys=True).encode()).hexdigest()
 
@@ -166,7 +175,7 @@ def complete(prompt: str, model: str, *, temperature: float = 0.0, max_tokens: i
     except requests.Timeout:
         res = LLMResult("", "timeout", model)
     except Exception as e:  # network, auth, malformed answers
-        res = LLMResult("", "error", model, error=f"{type(e).__name__}: {str(e)[:300]}")
+        res = LLMResult("", "error", model, error=_redact(f"{type(e).__name__}: {e}")[:300])
     res.model = model
     res.latency_s = round(time.time() - t0, 2)
     if res.status == "ok" and res.latency_s > timeout:
@@ -246,7 +255,7 @@ def _gemini(prompt, name, params):
                                  "seed": params["seed"],
                                  "thinkingConfig": {"thinkingBudget": 0 if "flash" in name else GEMINI_THINKING}}}
     r = requests.post(f"https://generativelanguage.googleapis.com/v1beta/models/{name}:generateContent",
-                      params={"key": key}, json=body, timeout=params["timeout"])
+                      headers={"x-goog-api-key": key}, json=body, timeout=params["timeout"])  # header: never in URLs or error texts
     j = r.json()
     if "error" in j:
         return LLMResult("", "error", name, error=str(j["error"].get("message"))[:300])
