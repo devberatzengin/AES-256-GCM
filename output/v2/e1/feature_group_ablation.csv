@@ -1,0 +1,9 @@
+features,acc,delta
+tümü (17),0.6656,0.0
+− ioc,0.6144,-0.0511
+− chi,0.6417,-0.0239
+− lm,0.6717,0.0061
+− playfair,0.6522,-0.0133
+− morph,0.6722,0.0067
+yalnız eski 8 özellik,0.65,-0.0156
+eski 8 + morfoloji,0.6356,-0.03

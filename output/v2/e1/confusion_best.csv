@@ -1,0 +1,10 @@
+true,affine,autokey,beaufort,caesar,plain,playfair,substitution,transposition,vigenere
+affine,84,0,1,46,0,2,67,0,0
+autokey,1,171,15,1,0,2,1,0,9
+beaufort,4,16,109,2,0,2,5,0,62
+caesar,28,0,0,111,0,5,56,0,0
+plain,0,0,0,0,199,1,0,0,0
+playfair,3,0,1,1,0,185,7,0,3
+substitution,58,0,0,59,0,2,81,0,0
+transposition,3,0,0,0,0,0,0,197,0
+vigenere,0,11,92,1,0,5,2,0,89

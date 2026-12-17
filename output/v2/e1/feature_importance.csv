@@ -1,0 +1,18 @@
+feature,shap_lgbm,permutation_rf
+IoC,1.24655,0.03156
+periyodik IoC artışı,0.43436,0.07544
+autokey zincir IoC,0.39969,0.00867
+ki-kare (ham),0.33428,0.00011
+ki-kare (sıralı),0.29162,0.00056
+en iyi Sezar ki-karesi,0.43706,0.00844
+Beaufort−Vigenère ki-kare farkı,0.21065,0.02844
+5-gram skoru,0.95725,0.04911
+harf entropisi,0.74979,0.02322
+ünlü oranı,0.78533,0.06522
+çift uzunluk,0.25913,0.01067
+aynı harfli digraf oranı,0.89554,0.07611
+hiç geçmeyen harf oranı,0.29326,-0.00067
+ünlü uyumu kırılması,0.16655,-0.00156
+küçük ünlü uyumu kırılması,0.0,0.0
+ek sıklığı,0.15313,0.00078
+3'lü ünsüz kümesi,0.41494,0.0

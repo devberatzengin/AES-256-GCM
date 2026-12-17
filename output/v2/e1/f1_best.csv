@@ -1,0 +1,10 @@
+class,f1
+affine,0.4409
+autokey,0.8593
+beaufort,0.5215
+caesar,0.5273
+plain,0.9975
+playfair,0.9158
+substitution,0.3866
+transposition,0.9924
+vigenere,0.4904
