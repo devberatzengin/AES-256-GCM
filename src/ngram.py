@@ -182,6 +182,34 @@ class LegacyTrigram:
         return float(self._lm.log3[_ngram_index(np.asarray(x, dtype=np.int64), 3, 26)].mean())
 
 
+class SmoothSearchModel:
+    """Search-only trigram: Jelinek-Mercer mixture 0.6*P_KN(c|ab) + 0.3*P_KN(c|b) + 0.1*P(c) of the
+    corpus KN model. Flatter than KN alone, so local search does not get stuck (coarse stage)."""
+
+    def __init__(self, kn: KNModel, l3=0.6, l2=0.3, l1=0.1):
+        m = kn.m
+        p1 = np.exp(kn.log[0].astype(np.float64))
+        p2 = np.exp(kn.log[1].astype(np.float64)).reshape(m, m)
+        p3 = np.exp(kn.log[2].astype(np.float64)).reshape(m * m, m)
+        mix = l3 * p3 + l2 * np.tile(p2, (m, 1)) + l1 * p1[None, :]
+        self.m, self.order = m, 3
+        self.log = [np.log(p1).astype(np.float32), np.log(p2).ravel().astype(np.float32),
+                    np.log(mix).ravel().astype(np.float32)]
+        self.letter_prob = p1
+
+    def score_fast(self, x):
+        return float(self.log[2][_ngram_index(np.asarray(x, dtype=np.int64), 3, self.m)].mean())
+
+    def score(self, x):
+        x = np.asarray(x, dtype=np.int64)
+        return self.score_fast(x) if len(x) >= 3 else float(self.log[0][x].mean()) if len(x) else -math.inf
+
+
+@functools.lru_cache(maxsize=4)
+def search_model(alphabet: str = "TR26") -> SmoothSearchModel:
+    return SmoothSearchModel(model(alphabet, 3))
+
+
 def get_lm(spec: str, alphabet: str = "TR26"):
     """'legacy3' (old trigram, old corpus) or 'kn3' / 'kn4' / 'kn5'."""
     if spec == "legacy3":

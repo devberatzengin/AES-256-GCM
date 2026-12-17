@@ -104,7 +104,7 @@ def _column_decrypt(ctype, x, L, m):
     return lambda r, k: (np.arange(r, n, L), (base[r] + sign[r] * k) % m)
 
 
-def periodic_break(x, sc, ctype="vigenere", max_len=12, fixed_cols=None, crib=None, passes=2,
+def periodic_break(x, sc, ctype="vigenere", max_len=12, fixed_cols=None, crib=None, passes=2, pair_moves=True,
                    lengths=None):
     """Column-wise key search: chi-square start, then coordinate ascent on the LM score."""
     m, n = sc.a.m, len(x)
@@ -129,24 +129,48 @@ def periodic_break(x, sc, ctype="vigenere", max_len=12, fixed_cols=None, crib=No
             return plain.copy()
 
         cur = build()
-        best_s = sc.fast(cur)
-        for _ in range(passes):
-            improved = False
-            for r in range(L):
-                if fixed_cols and r in fixed_cols:
-                    continue
-                pos, _ = col(r, 0)
-                keep = key[r]
-                for k in range(m):
-                    if k == keep:
+        # coarse stage (smooth search LM), then fine stage (full-order LM) from the coarse key
+        for f, npass in ((_search_fn(sc), passes + 1), (sc.fast, passes)):
+            best_s = f(cur)
+            for _ in range(npass):
+                improved = False
+                for r in range(L):
+                    if fixed_cols and r in fixed_cols:
                         continue
-                    cur[pos] = col(r, k)[1]
-                    s = sc.fast(cur)
-                    if s > best_s + 1e-12:
-                        best_s, key[r], improved = s, k, True
-                cur[pos] = col(r, key[r])[1]
-            if not improved:
-                break
+                    pos, _ = col(r, 0)
+                    keep = key[r]
+                    for k in range(m):
+                        if k == keep:
+                            continue
+                        cur[pos] = col(r, k)[1]
+                        s = f(cur)
+                        if s > best_s + 1e-12:
+                            best_s, key[r], improved = s, k, True
+                    cur[pos] = col(r, key[r])[1]
+                if not improved and (f is sc.fast or L < 2 or not pair_moves):
+                    break
+                if f is not sc.fast and L >= 2 and pair_moves:
+                    # joint moves on adjacent column pairs: with few letters per column a single
+                    # column change cannot climb out when its neighbour is also wrong
+                    for r in range(L):
+                        r2 = (r + 1) % L
+                        if fixed_cols and (r in fixed_cols or r2 in fixed_cols):
+                            continue
+                        pos1, _ = col(r, 0)
+                        pos2, _ = col(r2, 0)
+                        k1, k2 = key[r], key[r2]
+                        for a_ in range(m):
+                            cur[pos1] = col(r, a_)[1]
+                            for b_ in range(m):
+                                cur[pos2] = col(r2, b_)[1]
+                                s = f(cur)
+                                if s > best_s + 1e-12:
+                                    best_s, k1, k2, improved = s, a_, b_, True
+                        key[r], key[r2] = k1, k2
+                        cur[pos1] = col(r, k1)[1]
+                        cur[pos2] = col(r2, k2)[1]
+                    if not improved:
+                        break
         cands.append((best_s, cur.copy(), key.copy(), _penalty(L * math.log2(m), n)))
     s, p, k = _best_full(cands, sc, crib, top=4)
     if ctype in ("vigenere", "beaufort"):
@@ -201,7 +225,8 @@ def substitution_break(x, sc, crib=None, fixed=None, restarts=8, steps=4000, sta
                 fp[i], fp[j] = fp[j], fp[i]
         for c, p in zip(free_c, fp):
             d[c] = p
-        cur = sc.fast(d[x])
+        f = _search_fn(sc)
+        cur = f(d[x])
         best_local, best_d = cur, d.copy()
         T = start_T
         decay = (0.01 / start_T) ** (1.0 / steps)
@@ -211,7 +236,7 @@ def substitution_break(x, sc, crib=None, fixed=None, restarts=8, steps=4000, sta
             if a == b:
                 continue
             d[a], d[b] = d[b], d[a]
-            s = sc.fast(d[x])
+            s = f(d[x])
             delta = (s - cur) * n
             if delta >= 0 or rnd.random() < math.exp(delta / T):
                 cur = s
@@ -220,11 +245,39 @@ def substitution_break(x, sc, crib=None, fixed=None, restarts=8, steps=4000, sta
             else:
                 d[a], d[b] = d[b], d[a]
             T *= decay
-        finals.append((best_local, best_d[x], best_d.copy(), 0.0))
+        best_d = _greedy_swaps(x, best_d, sc.fast, present, free_c)  # fine stage
+        finals.append((sc.fast(best_d[x]), best_d[x], best_d.copy(), 0.0))
     s, p, d = _best_full(finals, sc, crib, top=restarts)
     enc_key = np.empty(m, dtype=np.int64)  # encryption key: plain -> cipher
     enc_key[d] = np.arange(m)
     return Solution("substitution", p, enc_key, s, {"decrypt_table": d})
+
+
+def _search_fn(sc):
+    return getattr(sc, "search", sc.fast)
+
+
+def _greedy_swaps(x, d, f, present, free, max_passes=6):
+    """Steepest-ascent over pair swaps of the decryption table with score function f."""
+    d = d.copy()
+    cur = f(d[x])
+    for _ in range(max_passes):
+        best = (cur, None)
+        for a in present:
+            for b in free:
+                if a == b:
+                    continue
+                d[a], d[b] = d[b], d[a]
+                s = f(d[x])
+                if s > best[0] + 1e-12:
+                    best = (s, (a, b))
+                d[a], d[b] = d[b], d[a]
+        if best[1] is None:
+            break
+        a, b = best[1]
+        d[a], d[b] = d[b], d[a]
+        cur = best[0]
+    return d
 
 
 def _crib_mapping(x, crib, sc):

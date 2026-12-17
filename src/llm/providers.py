@@ -40,7 +40,10 @@ OLLAMA_URL = os.environ.get("OLLAMA_URL", "http://127.0.0.1:11434")
 
 # USD per million tokens (input, output) for the cost column; subscription CLI calls report their own
 PRICES = {"claude-opus-5-5": (4.0, 20.0), "claude-sonnet-5-5": (2.4, 12.0), "claude-haiku-5-5": (0.8, 4.0),
-          "gemini-2.5-pro": (1.25, 10.0), "gemini-2.5-flash": (0.30, 2.50)}
+          "gemini-2.5-pro": (1.25, 10.0), "gemini-2.5-flash": (0.30, 2.50),
+          # current Gemini models: conservative estimates (list prices may be lower)
+          "gemini-pro-latest": (2.50, 15.0), "gemini-3.8-flash": (0.50, 3.0)}
+GEMINI_THINKING = 512  # fixed thinking budget for "pro" models (0 for flash); added to the output cap
 
 
 @dataclass
@@ -202,14 +205,30 @@ def _anthropic(prompt, name, params):
     return LLMResult(text, status, name, input_tokens=i, output_tokens=o, cost_usd=_price(name, i, o))
 
 
+def gemini_key() -> str | None:
+    """GEMINI_API_KEY, preferring the user's persistent (registry) value on Windows so that a key
+    saved with `setx` works without restarting the app. Never logged."""
+    if os.name == "nt":
+        try:
+            import winreg
+            with winreg.OpenKey(winreg.HKEY_CURRENT_USER, "Environment") as k:
+                v, _ = winreg.QueryValueEx(k, "GEMINI_API_KEY")
+                if v:
+                    return v
+        except OSError:
+            pass
+    return os.environ.get("GEMINI_API_KEY")
+
+
 def _gemini(prompt, name, params):
-    key = os.environ.get("GEMINI_API_KEY")
+    key = gemini_key()
     if not key:
         raise RuntimeError("GEMINI_API_KEY not set")
     body = {"contents": [{"parts": [{"text": prompt}]}],
-            "generationConfig": {"temperature": params["temperature"], "maxOutputTokens": params["max_tokens"],
+            "generationConfig": {"temperature": params["temperature"],
+                                 "maxOutputTokens": params["max_tokens"] + (0 if "flash" in name else GEMINI_THINKING),
                                  "seed": params["seed"],
-                                 "thinkingConfig": {"thinkingBudget": 0 if "flash" in name else 1024}}}
+                                 "thinkingConfig": {"thinkingBudget": 0 if "flash" in name else GEMINI_THINKING}}}
     r = requests.post(f"https://generativelanguage.googleapis.com/v1beta/models/{name}:generateContent",
                       params={"key": key}, json=body, timeout=params["timeout"])
     j = r.json()

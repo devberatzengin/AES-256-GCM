@@ -1,5 +1,7 @@
 """Plaintext scoring for the v2 breakers: n-gram LM + dictionary + Turkish morphology.
 
+  search(x): smooth trigram score used to explore (coarse stage of coarse-to-fine)
+
   fast(x)  : mean full-order log-probability (inside the search loops)
   full(x)  : LM score + lam * dictionary coverage + mu * morphology score (reranking / selection)
 
@@ -56,9 +58,17 @@ class Scorer:
         self.lex = lexicon.lexicon(self.a.name) if use_dict else None
         self.name = name or f"{lm}{'+dict' if use_dict else ''}{'+morph' if use_morph else ''}"
         self.letter_prob = self.lm.letter_prob
+        # coarse-to-fine: high-order models give a rugged search landscape (E2 diagnosis: their
+        # failures are search errors, the true text scores higher), so searches run on a smoothed
+        # (Jelinek-Mercer) trigram of the same corpus and are then refined / selected with the full-order model.
+        self.search_lm = ngram.search_model(self.a.name) if lm.startswith("kn") else self.lm
 
     def fast(self, x: np.ndarray) -> float:
         return self.lm.score_fast(x) if len(x) >= self.lm.order else self.lm.score(x)
+
+    def search(self, x: np.ndarray) -> float:
+        lm = self.search_lm
+        return lm.score_fast(x) if len(x) >= lm.order else lm.score(x)
 
     def lm_score(self, x: np.ndarray) -> float:
         return self.lm.score(x)
