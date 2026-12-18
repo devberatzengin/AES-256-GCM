@@ -20,17 +20,23 @@ Slaytlar bilerek az sayı içeriyor; ayrıntılı sayılar soru gelirse diye aş
 >
 > Çalışmamızın sorusu şu: **Yapay zekâ şifre çözmeye katkı sağlayabilir mi, ve katkısına nasıl güvenebiliriz?** Bunun için yapay zekânın her önerisini matematiksel olarak doğrulayan bir sistem geliştirdik ve geniş bir Türkçe derlemde ölçtük.
 
-### Slayt 2: Klasik şifre nedir, anahtar neden önemli?
+### Slayt 2: İçindekiler
+
+> Sunumumuz altı bölümden oluşuyor.
+>
+> Önce problemi anlatacağız: klasik şifre nedir ve yapay zekâ neden tek başına yetmiyor. Sonra fikrimizi ve sistemimizi, ardından sistemin altyapısını göstereceğiz. Sonuçlardan sonra sistemi canlı olarak çalıştıracağız ve son olarak mevcut çalışmalarla farkımızı anlatacağız.
+
+### Slayt 3: Klasik şifre nedir, anahtar neden önemli?
 
 > Önce kısaca klasik şifreden bahsedelim, çünkü sunum boyunca hep "anahtar" diyeceğiz.
 >
 > Klasik şifre, harfleri bir kurala göre başka harflere çevirir. Kuralın gizli kısmı **anahtardır**. Anahtarı bilen metni bir saniyede geri çevirir; bilmeyen anahtarı tahmin etmek zorundadır.
 >
-> Sistemimiz **dokuz türü** kapsıyor: düz metin, Sezar, afin, Vigenère, Beaufort, autokey, yerine koyma, sütunlu yer değiştirme ve Playfair. Örneğin yerine koymada olası anahtar sayısı o kadar büyük ki hepsini denemek imkânsız.
+> Klasik şifre tarafında sistemimiz **dokuz türü** kapsıyor: düz metin, Sezar, afin, Vigenère, Beaufort, autokey, yerine koyma, sütunlu yer değiştirme ve Playfair. (Uygulamamız bunların dışında AES, JWT, Base64 gibi modern biçimleri de tanıyor; ona altyapıda değineceğiz.) Örneğin yerine koymada olası anahtar sayısı o kadar büyük ki hepsini denemek imkânsız.
 >
 > Kritik nokta şu: **Anahtarın tek bir harfi yanlışsa, çözülen metnin bir kısmı da yanlış çıkar. Ama hata rastgele değil, anahtarın yapısını izler.** Yöntemimiz tam olarak bu özelliği kullanıyor.
 
-### Slayt 3: Yapay zekâ tek başına şifre çözemiyor
+### Slayt 4: Yapay zekâ tek başına şifre çözemiyor
 
 > Herkesin aklına ilk gelen şu: "ChatGPT'ye, Gemini'ye verelim, çözsün."
 >
@@ -40,7 +46,7 @@ Slaytlar bilerek az sayı içeriyor; ayrıntılı sayılar soru gelirse diye aş
 >
 > Üstelik yapay zekâ "bilmiyorum" demiyor: **akıcı, inandırıcı ama tamamen uydurma bir Türkçe metin yazıyor.** Asıl tehlike bu.
 
-### Slayt 4: İki yarım çözüm
+### Slayt 5: İki yarım çözüm
 
 > Peki klasik yöntemler? İstatistiğe dayalı çözücüler güçlü, ama kısa metinlerde bir zaafları var.
 >
@@ -52,7 +58,7 @@ Slaytlar bilerek az sayı içeriyor; ayrıntılı sayılar soru gelirse diye aş
 
 ## Fikir ve sistem (2. konuşmacı, ~2 dk)
 
-### Slayt 5: Sistem: yapay zekâ önerir, anahtar karar verir
+### Slayt 6: Sistem: yapay zekâ önerir, anahtar karar verir
 
 > Fikrimizi tek cümleyle özetleyebiliriz: **Yapay zekânın düzeltmesi sonuç değil, ipucu.** Sistemin tamamını Python ile sıfırdan yazdık; beş adımdan oluşuyor:
 >
@@ -68,17 +74,23 @@ Slaytlar bilerek az sayı içeriyor; ayrıntılı sayılar soru gelirse diye aş
 
 ## Altyapı (3. konuşmacı, ~2 dk)
 
-### Slayt 6: Altyapı: veri, çözücü, tür tanıma
+### Slayt 7: Altyapı: veri, çözücü, tür tanıma
 
 > Sistemin altında üç parça var; kısaca anlatayım.
 >
 > - **Veri:** Programın "bu metin Türkçeye benziyor mu?" diye karar verebilmesi için ona çok miktarda Türkçe metin okuttuk: Vikipedi, Vikihaber ve Vikikaynak'tan yaklaşık 800 bin harf. Eğitimde kullanılan metinlerle test metinlerini birbirinden tamamen ayırdık.
 > - **Çözücü:** Anahtarı deneyerek arayan program. Türkçe dil modeli, sözlük ve Türkçenin ek yapısını kullanıyor. Yaygın kullanılan temel yöntem 150 harflik metinlerin çok azını çözerken bizim çözücümüz çoğunu çözüyor.
-> - **Tür tanıma:** Gerçek hayatta şifrenin türünü de bilmiyoruz. Kendi eğittiğimiz bir makine öğrenmesi modeli metnin dokuz türden hangisi olduğunu tahmin ediyor; karar veremediğinde birkaç türü birlikte deniyoruz.
+> - **Tür tanıma:** Gerçek hayatta elimize gelen verinin ne olduğunu da bilmiyoruz. Uygulamamız **40'tan fazla şifre ve veri biçimini** tanıyor:
+>   - **Klasik şifreler:** Kendi eğittiğimiz makine öğrenmesi modeli dokuz türden hangisi olduğunu tahmin ediyor; karar veremediğinde birkaç türü birlikte deniyoruz.
+>   - **Kodlamalar:** Base64, Base32, hex, URL kodlaması, Mors, ROT47 ve JWT anahtarsız açılıyor. Üst üste birkaç kez kodlanmışsa katmanları tek tek açıyor.
+>   - **Özetler (hash):** MD5, SHA ailesi ve bcrypt tanınıyor; zayıf parolalar Türkçe parola listesinde aranıyor.
+>   - **Modern şifreleme:** AES-256-GCM paketinde zayıf parola deneniyor; AES'in ECB, CBC ve CTR/GCM kipleri ile sıkıştırılmış veri ayırt ediliyor.
+>
+>   Yapay zekâ destekli düzeltme klasik şifrelerde çalışıyor; diğer biçimleri uygulamanın "Çöz" sekmesi doğrudan çözüyor.
 
 ## Sonuçlar (3. konuşmacı, ~4 dk)
 
-### Slayt 7: Sonuç: uydurmayı yakalıyor muyuz?
+### Slayt 8: Sonuç: uydurmayı yakalıyor muyuz?
 
 > Şimdi en kritik soru: **Yapay zekâ uydurursa kontrolümüz bunu yakalıyor mu?**
 >
@@ -93,7 +105,7 @@ Slaytlar bilerek az sayı içeriyor; ayrıntılı sayılar soru gelirse diye aş
 >
 > Yani yapay zekâ ya yardım etti ya da hiç dokunmadı. En zor, çok kısa metinlerde bile doğru çözümlerden hiçbiri bozulmadı.
 
-### Slayt 8: Canlı gösterim: üç durum
+### Slayt 9: Canlı gösterim: üç durum
 
 > İzninizle sistemi canlı olarak gösterelim. Üç durum göstereceğiz.
 >
@@ -111,7 +123,7 @@ Slaytlar bilerek az sayı içeriyor; ayrıntılı sayılar soru gelirse diye aş
 
 ## Kapanış (4. konuşmacı, ~2 dk)
 
-### Slayt 9: Mevcut çalışmalar ve farkımız
+### Slayt 10: Mevcut çalışmalar ve farkımız
 
 > Son olarak çalışmamızı literatürde konumlandıralım. Yapay zekâ şifre çözmede bugüne kadar üç şekilde kullanılmış:
 >
@@ -123,13 +135,13 @@ Slaytlar bilerek az sayı içeriyor; ayrıntılı sayılar soru gelirse diye aş
 >
 > Türkçe tarafında da harf istatistikleri ve şifre kırma üzerine çalışmalar var; ama Türkçe şifrelerde yapay zekâyı doğrulanmış biçimde bir çözücüyle birleştiren bir çalışma bulamadık. Katkımız tam olarak burada.
 
-### Slayt 10: Kaynakça
+### Slayt 11: Kaynakça
 
 > Yararlandığımız temel kaynaklar burada; tam liste makalede 39 kaynak olarak yer alıyor. En önemlisi, karşılaştırma yaptığımız DescryptTool çalışması.
 >
 (Bu slaytta uzun durmayın, 10 saniye yeter.)
 
-### Slayt 11: Teşekkürler
+### Slayt 12: Teşekkürler
 
 > Özetle: Yapay zekâ tek başına Türkçe şifreleri çözemiyor ve uyduruyor. Ama **her önerisi anahtarla doğrulandığında**, test belgelerinde **hiçbir uydurmayı kabul etmiyor, hiçbir doğru metni bozmuyor ve kısmen doğru çözümleri kurtarıyor.** Altındaki Türkçe çözücü de temel yöntemlerden çok daha güçlü.
 >

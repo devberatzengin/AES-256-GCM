@@ -82,11 +82,30 @@ Arkada gördüğünüz harfler rastgele değil; sistemimizin çözdüğü gerçe
   T(s, "Manisa Celal Bayar Üniversitesi · Yazılım Mühendisliği", { x: 0.6, y: 3.75, w: 11, h: 0.35, fontSize: 13, color: MUTED });
 }
 {
+  const s = slide("İçindekiler", `Sunumumuz altı bölümden oluşuyor.
+
+Önce problemi anlatacağız: klasik şifre nedir ve yapay zekâ neden tek başına yetmiyor. Sonra fikrimizi ve sistemimizi, ardından sistemin altyapısını göstereceğiz. Sonuçlardan sonra sistemi canlı olarak çalıştıracağız ve son olarak mevcut çalışmalarla farkımızı anlatacağız.`);
+  const items = [["Problem", "Klasik şifre ve yapay zekânın sınırı"],
+    ["Fikir ve sistem", "Yapay zekâ önerir, anahtar karar verir"],
+    ["Altyapı", "Veri, çözücü ve tür tanıma"],
+    ["Sonuç", "Yapay zekânın uydurmasını yakalıyor muyuz?"],
+    ["Canlı gösterim", "Hatasız, düzeltilen ve reddedilen üç durum"],
+    ["Mevcut çalışmalar ve farkımız", "Literatürde nerede duruyoruz?"]];
+  items.forEach(([h, d], i) => {
+    const x = 0.6 + (i % 2) * 6.2, y = 1.6 + Math.floor(i / 2) * 1.6;
+    card(s, x, y, 5.9, 1.3);
+    s.addShape(pres.shapes.OVAL, { x: x + 0.3, y: y + 0.3, w: 0.7, h: 0.7, fill: { color: PINK }, line: { color: PINK } });
+    T(s, String(i + 1), { x: x + 0.3, y: y + 0.3, w: 0.7, h: 0.7, fontSize: 22, bold: true, color: WHITE, align: "center", valign: "middle" });
+    T(s, h, { x: x + 1.25, y: y + 0.22, w: 4.4, h: 0.45, fontSize: 19, bold: true, color: WHITE });
+    T(s, d, { x: x + 1.25, y: y + 0.68, w: 4.4, h: 0.4, fontSize: 14, color: MUTED });
+  });
+}
+{
   const s = slide("Klasik şifre nedir, anahtar neden önemli?", `Önce kısaca klasik şifreden bahsedelim, çünkü sunum boyunca hep "anahtar" diyeceğiz.
 
 Klasik şifre, harfleri bir kurala göre başka harflere çevirir. Kuralın gizli kısmı **anahtardır**. Anahtarı bilen metni bir saniyede geri çevirir; bilmeyen anahtarı tahmin etmek zorundadır.
 
-Sistemimiz **dokuz türü** kapsıyor: düz metin, Sezar, afin, Vigenère, Beaufort, autokey, yerine koyma, sütunlu yer değiştirme ve Playfair. Örneğin yerine koymada olası anahtar sayısı o kadar büyük ki hepsini denemek imkânsız.
+Klasik şifre tarafında sistemimiz **dokuz türü** kapsıyor: düz metin, Sezar, afin, Vigenère, Beaufort, autokey, yerine koyma, sütunlu yer değiştirme ve Playfair. (Uygulamamız bunların dışında AES, JWT, Base64 gibi modern biçimleri de tanıyor; ona altyapıda değineceğiz.) Örneğin yerine koymada olası anahtar sayısı o kadar büyük ki hepsini denemek imkânsız.
 
 Kritik nokta şu: **Anahtarın tek bir harfi yanlışsa, çözülen metnin bir kısmı da yanlış çıkar. Ama hata rastgele değil, anahtarın yapısını izler.** Yöntemimiz tam olarak bu özelliği kullanıyor.`);
   lead(s, "Anahtarı bilen metni bir saniyede geri çevirir; bilmeyen anahtarı aramak zorundadır.");
@@ -188,10 +207,16 @@ sec("Altyapı");
 
 - **Veri:** Programın "bu metin Türkçeye benziyor mu?" diye karar verebilmesi için ona çok miktarda Türkçe metin okuttuk: Vikipedi, Vikihaber ve Vikikaynak'tan yaklaşık 800 bin harf. Eğitimde kullanılan metinlerle test metinlerini birbirinden tamamen ayırdık.
 - **Çözücü:** Anahtarı deneyerek arayan program. Türkçe dil modeli, sözlük ve Türkçenin ek yapısını kullanıyor. Yaygın kullanılan temel yöntem 150 harflik metinlerin çok azını çözerken bizim çözücümüz çoğunu çözüyor.
-- **Tür tanıma:** Gerçek hayatta şifrenin türünü de bilmiyoruz. Kendi eğittiğimiz bir makine öğrenmesi modeli metnin dokuz türden hangisi olduğunu tahmin ediyor; karar veremediğinde birkaç türü birlikte deniyoruz.`);
+- **Tür tanıma:** Gerçek hayatta elimize gelen verinin ne olduğunu da bilmiyoruz. Uygulamamız **40'tan fazla şifre ve veri biçimini** tanıyor:
+  - **Klasik şifreler:** Kendi eğittiğimiz makine öğrenmesi modeli dokuz türden hangisi olduğunu tahmin ediyor; karar veremediğinde birkaç türü birlikte deniyoruz.
+  - **Kodlamalar:** Base64, Base32, hex, URL kodlaması, Mors, ROT47 ve JWT anahtarsız açılıyor. Üst üste birkaç kez kodlanmışsa katmanları tek tek açıyor.
+  - **Özetler (hash):** MD5, SHA ailesi ve bcrypt tanınıyor; zayıf parolalar Türkçe parola listesinde aranıyor.
+  - **Modern şifreleme:** AES-256-GCM paketinde zayıf parola deneniyor; AES'in ECB, CBC ve CTR/GCM kipleri ile sıkıştırılmış veri ayırt ediliyor.
+
+  Yapay zekâ destekli düzeltme klasik şifrelerde çalışıyor; diğer biçimleri uygulamanın "Çöz" sekmesi doğrudan çözüyor.`);
   const cols = [["Veri", "800 bin harf", "Vikipedi, Vikihaber ve Vikikaynak'tan Türkçe metin. Eğitim ve test metinleri tamamen ayrı."],
     ["Çözücü", "%8 → %86", "150 harflik metinlerde temel yönteme göre. Türkçe dil modeli, sözlük ve ek yapısı."],
-    ["Tür tanıma", "9 şifre türü", "Kendi eğittiğimiz model türü tahmin eder; emin değilse birkaç tür birlikte denenir."]];
+    ["Tür tanıma", "40+ biçim", "9 klasik şifre türü + AES, JWT, Base64, hex, Mors, MD5/SHA, bcrypt, sıkıştırılmış veri…"]];
   cols.forEach(([h, b, d], i) => {
     const x = 0.6 + i * 4.1;
     card(s, x, 1.6, 3.85, 3.6, i === 1 ? "4A1E33" : CARD);
