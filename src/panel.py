@@ -190,7 +190,7 @@ def sample(ctype: str, alphabet: str = "TR26", length: int = 120, seed: int | No
 
 def available_models() -> list[dict]:
     out = [{"id": "", "name": "LLM yok (yalnız çözücü)"},
-           {"id": "demo", "name": "Demo (çevrimdışı, doğru metni öneren sahte model)"}]
+           {"id": "demo", "name": "Demo"}]
     import shutil
     import urllib.request
     try:
