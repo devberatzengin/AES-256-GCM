@@ -16,7 +16,8 @@ MIN_COUNT = 2
 
 
 class Lexicon:
-    def __init__(self, counts: Counter):
+    def __init__(self, counts: Counter, alphabet: str = "TR26"):
+        self.alphabet = alphabet
         self.counts = {w: c for w, c in counts.items() if c >= MIN_COUNT or len(w) <= 3}
         total = sum(self.counts.values()) or 1
         self.logp = {w: math.log(c / total) for w, c in self.counts.items()}
@@ -57,7 +58,12 @@ class Lexicon:
         return known / len(s)
 
     def readable(self, s: str) -> str:
-        return " ".join(self.segment(s)).lower()
+        """Display form: spaces placed by the character model in spacing.py."""
+        import spacing
+        text = " ".join(spacing.spacer(self.alphabet).words(s))
+        if self.alphabet == "TR29":  # Turkish lower case: I -> ı, İ -> i
+            text = text.replace("I", "ı").replace("İ", "i")
+        return text.lower()
 
 
 @functools.lru_cache(maxsize=4)
@@ -67,4 +73,4 @@ def lexicon(alphabet: str = "TR26") -> Lexicon:
     c = Counter()
     for d in cp.docs("train"):
         c.update(a.words(d["text"]))
-    return Lexicon(c)
+    return Lexicon(c, a.name)

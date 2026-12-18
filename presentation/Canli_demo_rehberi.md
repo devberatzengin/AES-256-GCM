@@ -90,14 +90,14 @@ Orijinal cümle: *"Bu kitabı okuduktan sonra yazarın diğer romanlarını da m
 **Yapılacaklar:** Metni yapıştırın → LLM: **"Gemini Flash (API)"** → **"Analiz et"**. Yaklaşık 10–40 saniye sürer.
 
 **Ekranda göreceğiniz ve söyleyeceğiniz:**
-- **Bölüm 2:** Okunabilir kısımda *"bu kitabi o kucuk tan sonra da yarin c iz er roman larin ..."* yazıyor.
+- **Bölüm 2:** Okunabilir kısımda *"bu kitabi o kucuktan sonra da yarin cizer romanlarin ica merak ettim ..."* yazıyor.
   - "Çözücü metnin çoğunu buldu ama birkaç harfte yanıldı: 'okuduktan' yerine 'okucuktan', 'yazarın diğer' yerine 'da yarın cizer' diyor."
   - "Koyu zeminli harfler çözücünün emin olmadığı harfler."
 - **Bölüm 3, Tur 1:** *"Kabul: aday tek bir anahtarla açıklanıyor (T = 1.00 ≥ eşik 0.70)"*.
   - "Yapay zekâ bu hataları düzeltti. Ama biz yazdığını doğrudan almadık. Önce bu düzeltmeyi açıklayan bir anahtar var mı diye baktık."
   - "Tutarlılık T = 1,00 çıktı, yani düzeltilen harflerin tamamını tek bir anahtar açıklıyor. Eşik 0,70 olduğu için kabul ettik ve şifreyi bu yeni anahtarla baştan çözdük."
 - **Bölüm 3, Tur 2:** "Durdu: Türetilen anahtar aynı." "İkinci turda yapay zekâya tekrar sorduk; düzeltilecek bir şey kalmadı."
-- **Bölüm 4:** *"Değişti mi: evet (doğrulanmış onarım)"*. Okunabilir kısımda *"bu kitabi okudu k tan sonra yazar in diger roman larin i da merak ettim ..."* yazıyor.
+- **Bölüm 4:** *"Değişti mi: evet (doğrulanmış onarım)"*. Okunabilir kısımda *"bu kitabi okuduktan sonra yazarin diger romanlarini da merak ettim ..."* yazıyor.
   - "Cümle artık tamamen doğru. **Son metni yapay zekâ değil, anahtar yazdı.**"
 
 ---
@@ -115,7 +115,7 @@ Orijinal cümle: *"Öğretmenimiz derste bize güneş sisteminin gezegenlerini a
 **Yapılacaklar:** Metni yapıştırın → LLM: **"Yerel: Qwen2.5 3B (Ollama)"** → **"Analiz et"**. Birkaç saniye sürer.
 
 **Ekranda göreceğiniz ve söyleyeceğiniz:**
-- **Bölüm 2:** Okunabilir kısımda *"oy r alman imis farkla dis ay un ..."* gibi anlamsız bir metin var.
+- **Bölüm 2:** Okunabilir kısımda *"oyr alman imis farkladi say u nakki ..."* gibi anlamsız bir metin var.
   - "Metin çok kısa olduğu için çözücü bu kez doğru anahtarı bulamadı."
 - **Bölüm 3, Tur 1:** *"Ret: hiçbir aday tek bir anahtarla açıklanamadı (T < 0.70) — LLM büyük olasılıkla uydurdu."* Aday satırında *"T = 0.65 · eşik altı, reddedildi"* yazıyor.
   - "Bu kez bilgisayarımızda çalışan küçük bir yapay zekâ modeli kullandık. Küçük modeller daha sık uyduruyor."
